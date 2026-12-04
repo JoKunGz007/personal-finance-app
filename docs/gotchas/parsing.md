@@ -252,3 +252,17 @@ the top of `GOTCHAS.md`.
 - Cause: before D-317, `readScreenshotReceipt`'s `MISMATCH` covered page-to-page and header-vs-`R#` disagreement in number, date and time alike; `readLinemanPage` returned `NOT_AN_ORDER` for a real order page with no order time or no restaurant, and `recogniseImage` maps `NOT_AN_ORDER` to `NOT_YET`. LINE MAN also began printing `D MON YY, HH:MM` (a comma after the year), which the old `ORDER_TIME` refused.
 - Avoid: give a refusal its own code when the remedy differs. Now: `TIME_DISPUTED` for a time-only disagreement; `MALFORMED_LINE` for the two LINE MAN cases, remembered as `{kind:"refused", reason, build}` so the real sentence shows on later opens without a Vision unit until a new build. Page-to-page sameness is store, number and date only.
 - Verify: 2026-11-19 (D-317). Each change's new tests fail against the old code.
+
+## LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
+
+- Symptom: a LINE MAN first page is refused with "The first screenshot shows no order time.", and its later pages wait on "Pick the top of the order page first …". Fixing the time alone would still stop at "No payment line was found."
+- Cause: around 2026-12 the order page moved the order-time line (`D MON YY, HH:MM`, still matched by `ORDER_TIME`) into a pinned header between `Order details` and the `Order No` line; `readLinemanPage` (`lib/delivery-lineman.ts`) searches only after `Order No`, and takes the restaurant up to the time line. After `Total` the page now prints `วิธีการชำระ (ค่าอาหาร / ค่าจัดส่ง)` and a `เป๋าตัง <method>` line with no amounts, so `readLinemanOrder` finds no `Pay … with …` line. The two lines above `Menu` are now the same on every page of every order, so the overlap rule joins pages of different orders without refusing.
+- Avoid: not fixed yet; three owner decisions are open (`PLAN.md` § Current checkpoint): which amount is charged without a `Pay` line (D-223), and joining pages by the pinned order time instead of the lines above `Menu`. The restaurant should end at the `Call restaurant …` line (which can carry a stray glyph).
+- Verify: 2026-12-05, a throwaway harness on the shipped functions over 4 real pages (value-free); with a stand-in `Pay` line both orders read and their sums closed.
+
+## A 7-Eleven app receipt can end at `TID#` with no `R#` line
+
+- Symptom: a 7-Eleven screenshot whose bottom is in the image is refused with "The bottom of this receipt (the payment, TID# and R# lines) is not in the screenshots."
+- Cause: the receipt prints no `R#` line; `parseReceiptText` (`lib/receipt-text.ts`) refuses with `MISSING_FIELD` ("No receipt number was found"), and `readScreenshotReceipt` (`lib/receipt-screenshot.ts`) reports every `MISSING_FIELD` as a missing bottom.
+- Avoid: not fixed yet; owner decision open: take the number from the screen header when `R#` is absent, or keep refusing with a sentence that names the missing `R#` line.
+- Verify: 2026-12-05, one real image (value-free): no `R#`-shaped text in Vision's raw output; the only waiting 7-Eleven image; 0 hosted `receipts` rows with its store code and number.

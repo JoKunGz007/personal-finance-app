@@ -144,6 +144,8 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - Vision misreads one 7-Eleven screen-header time digit that it reads correctly on an enlarged crop
 - A screenshot receipt with a blank time is refused unless it carries two time candidates
 - A screenshot `MISMATCH` and a LINE MAN `NOT_AN_ORDER` each used to cover several different refusals
+- LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
+- A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 ### Real data, masking and privacy
 
