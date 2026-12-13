@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-302 … D-317**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-302 … D-318**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -453,6 +453,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-312** — Coverage warns per account (migration 065), and past statement mail dates are backfilled (supersedes D-311's fixed 7-day line)
 - **D-313** — Coverage says how far a statement requested now would reach, per bank, and the warning-days editor opens from a gear in the section heading
 - **D-314** — A second SCB print template (`Description` heading, one-line rows without `DESC :`) is read by `SCB_PLAIN_LAYOUT` under `scb-layout-v1`
+- **D-318** — GitHub Actions CI on every push and pull request (lint, typecheck, local Supabase, pgTAP, Vitest, four Playwright smoke tests); merged via PR #1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
@@ -465,6 +466,16 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-304** — Large-file pass and leftovers (Open item 8): eleven fixes and test sets; the import-session reducer and the ride-total bigint are refused
 - **D-303** — A token about to expire after `getUser()` is refused before any read, and the browser retries a GET once (Open item 1: the intermittent 500 was PGRST303)
 - **D-302** — A refused Shopee save reads "Not saved", and the two statistics panels load through `useBenchList` (Open item 7 leftovers)
+
+## D-318 — GitHub Actions CI on every push and pull request (lint, typecheck, local Supabase, pgTAP, Vitest, four Playwright smoke tests); merged via PR #1
+
+- Date: 2026-12-13
+- Status: **Merged** as `713ae84` (squash of PR #1, branch `ci-playwright`) on the owner's word, after both CI runs passed on GitHub. The agent pushed the branch and merged under the owner's grant this session.
+- **Why.** The owner wants one real CI + Playwright setup to show for 2027 QA internship interviews; the repo had tests but nothing ran them automatically.
+- **Decision.** `.github/workflows/ci.yml`, one `ubuntu-latest` job: install (`--frozen-lockfile`), lint, typecheck, `supabase start -x studio,imgproxy,inbucket,edge-runtime,vector,analytics` (names from the installed CLI 2.109's `--help`), a `select 1` in `supabase_db_private-ledger-local`, `pnpm supabase:test`, `pnpm test`, then `pnpm test:smoke`. The reachability step exists because the database-backed Vitest suites skip themselves when the container is unreachable and would leave the run green; the smoke spec throws under `CI` for the same reason. No secrets: only the Supabase CLI's public local defaults, never the hosted project.
+- **Smoke suite, kept apart from `tests/e2e`.** `playwright.smoke.config.ts` (port 3300, one worker, env pinned like `playwright.owner.config.ts`, dev sign-in on) runs `tests/smoke/smoke.spec.ts`: the ledger loads signed out, `GET /api/v1/cash` answers 401 signed out, a cash payment appears as a row (and in `cash_entries`), and the Withdrawals total moves by exactly two payments. Small on purpose so the owner can explain each part; the existing `tests/e2e` suites are not in CI. Each test wipes the synthetic owner's import surface first (`resetOwnerImportSurface`).
+- **Review.** `/code-review` plus a Gemini consult: 4 findings fixed (silent-skip false green, 60 s test timeout, teardown result checked, an unverified pgTAP-exit comment reworded). Two Gemini claims refuted by measurement: `tsc` passes with no `.next/` (no `noUncheckedSideEffectImports`), and `inbucket`/`analytics` are the CLI's own `-x` names.
+- Evidence: locally pgTAP 43 files / 1,098, Vitest 128 files, smoke 4/4 (also with `CI=true`); the totals assertion red-proved (expected changed by 1 satang → fails). On GitHub (PR run): pgTAP 1,098 PASS, Vitest 2,257 passed / 19 skipped, Playwright 4 passed, each job ~4–5 min. Not verified: the run on `main` after the merge (in progress at sync time). GitHub warns that `actions/checkout@v4`, `setup-node@v4` and `pnpm/action-setup@v4` target Node 20.
 
 ## D-317 — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 

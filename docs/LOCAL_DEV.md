@@ -131,6 +131,6 @@ Moved from the retired `HANDOFF.md` (D-268). Each line is a reading; re-take it 
 - A Vitest harness outside the repo runs with a plain `.cjs` config (no `vitest` imports, `globals: true`, the `@` alias). (2026-12-05)
 - Through the Bash tool, `sed` replacing a regex drops `\d` backslashes, and a heredoc holding `'` can fail with `unexpected EOF`: edit regexes and write such files with the Edit/Write tools. (2026-11-19)
 - `pnpm dev` started in the background and stopped with `TaskStop` leaves `next dev` holding port 3000. Find the PID (`netstat -ano | grep :3000`) and `taskkill /PID <pid> /F`.
-- No app server is left running; both browser suites start their own on 3100 and 3200 with `reuseExistingServer: false`.
+- No app server is left running; the browser suites start their own with `reuseExistingServer: false`: isolated on 3100, owner on 3200, smoke (`pnpm test:smoke`, also run by CI) on 3300. (2026-12-13)
 - Run `check:docs --strict` as its own command; piping it through `tail` makes `&&` guard `tail`'s exit code.
 - `tests/recovery-portability.test.ts` skips without the recovery project and the totals read the same; read its named lines.
