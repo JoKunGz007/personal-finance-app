@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:smoke": "playwright test --config=playwright.smoke.config.ts",
     "check:docs": "node scripts/check-docs.mjs",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
