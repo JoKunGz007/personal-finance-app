@@ -1,0 +1,79 @@
+name: CI
+
+# Runs on every push and every pull request. Everything happens on the GitHub runner against
+# a throwaway local Supabase stack: no hosted project, no real data and no secrets are used.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      # Opt out of telemetry. Locally the Supabase CLI's telemetry has made `supabase test db`
+      # exit 1 after a pass; whether this variable prevents that is not yet confirmed.
+      DO_NOT_TRACK: "1"
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4  # version comes from "packageManager" in package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # Starts Postgres, Auth and the API in Docker, applies every migration and loads
+      # supabase/seed.sql (one synthetic owner). Services the tests never touch are skipped.
+      - name: Start local Supabase
+        run: pnpm exec supabase start -x studio,imgproxy,inbucket,edge-runtime,vector,analytics
+
+      # The database-backed Vitest suites skip themselves when they cannot reach this container,
+      # which would leave the run green with nothing tested. Fail here instead.
+      - name: Check the test database is reachable
+        run: docker exec supabase_db_private-ledger-local psql -U postgres -d postgres -c "select 1"
+
+      - name: Database tests (pgTAP)
+        run: pnpm supabase:test
+
+      - name: Unit and integration tests (Vitest)
+        run: pnpm test
+
+      - name: Install the Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Builds the app pinned to the local stack and runs tests/smoke in a real browser.
+      - name: End-to-end smoke tests (Playwright)
+        run: pnpm test:smoke
+
+      - name: Keep the Playwright report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
