@@ -10,7 +10,7 @@ Start at `PLAN.md` § Current checkpoint: its newest paragraph is the current st
 
 Every call re-reads the whole context, so raw tool output in this session is the main cost of a session. This session plans, decides, talks to the owner and integrates; subagents do the heavy reading. Rationale: `DECISIONS.md` D-011, D-233.
 
-- **"Where is X"** → built-in `Explore`.
+- **"Where is X"** → user-level `explorer` (Haiku, read-only; claude-config D-029); `model: "sonnet"` when the answer must explain how the code works.
 - **"Why does X happen / does X hold"** (debugging, tracing, test or log output) → `finance-investigator` (read-only, Opus, medium effort). Give it one question, where to start, and the answer you need; it returns ≤300 words.
 - **Settled implementation** → `finance-implementer` (Sonnet). Name the files, the exact change and the checks to run. If it returns stuck or the task turns into debugging, re-route to the investigator or re-run it with `model: "opus"`; don't retry it on Sonnet. Whenever it runs on Opus, start the description with `[re-run]` (Sonnet failed) or `[opus]` (chosen up front), so usage checks can count them.
 - **Settled UI-only change** (layout, styling, markup, copy in `app/**/*.tsx` / `app/globals.css`, nothing that changes a computed or saved value) → `finance-ui-implementer` (Haiku trial, D-278). Same spec rules: files, exact change, exact wording, checks. If a UI task also touches money, data, forms or server code, send all of it to `finance-implementer`. If a Haiku run fails or returns stuck, re-run on `finance-implementer` with `[re-run]` at the start of the description.
