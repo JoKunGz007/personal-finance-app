@@ -316,8 +316,9 @@ What keeps a wider window from letting a wrong row in is mutual uniqueness: two 
 one row two receipts want, is a refusal.
 
 The receipt's time and the row's time are both Bangkok wall-clock minutes. A receipt with no time
-(read only from a full invoice, which prints none) cannot establish "at or after" and is never
-matched automatically.
+(read only from a full invoice, which prints none) cannot establish "at or after", so a date-only
+rule replaces the window (D-235, migration 046): it qualifies on a `TRUE MONEY` row of the exact
+amount dated the receipt's own date, or the next day before 02:00. Mutual uniqueness still applies.
 
 ### The case that proves the rule
 
