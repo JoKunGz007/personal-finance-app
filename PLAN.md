@@ -1,10 +1,10 @@
 # Private Ledger execution plan
 
-Last verified: 2026-10-26
+Last verified: 2026-12-22
 
 ## Current checkpoint
 
-**Owner-free leftovers — 2026-12-22** (D-319, branch `ci-node24-leftovers`). CI actions moved to majors that run on Node 24 (`checkout@v7`, `setup-node@v7`, `pnpm/action-setup@v6`, `upload-artifact@v7`); release notes and `action.yml` read, checked by the pull request's CI run. `tests/ocr-read-route-limit.test.ts` covers the OCR route's 429/503 limit answers (red-proved). `docs/RECEIPT_CONTRACT.md` now states the date-only rule for receipts without a time. D-302 … D-310 moved to an archive. **Next:** read the pull request's CI run and merge on the owner's word; then the three Inbox decisions below.
+**Owner-free leftovers — 2026-12-22** (D-319, `693252f`, PR #2, merged on the owner's word). CI actions moved to majors that run on Node 24 (`checkout@v7`, `setup-node@v7`, `pnpm/action-setup@v6`, `upload-artifact@v7`); both CI runs on the pull request passed and the Node 20 warning is gone (`upload-artifact` runs only on a failure, so v7 is unexercised). `tests/ocr-read-route-limit.test.ts` covers the OCR route's 429/503 limit answers (red-proved). `docs/RECEIPT_CONTRACT.md` now states the date-only rule for receipts without a time. D-302 … D-310 moved to an archive. **Next:** the three Inbox decisions below, which the owner deferred again on 2026-12-22.
 
 **CI and a Playwright smoke suite — 2026-12-13** (D-318, `713ae84`, PR #1). GitHub Actions runs on every push and pull request: lint, typecheck, a throwaway local Supabase stack, pgTAP, Vitest and four Playwright smoke tests (`pnpm test:smoke`, `tests/smoke/`). Both PR runs passed on GitHub (pgTAP 1,098; Vitest 2,257 passed / 19 skipped; Playwright 4); later runs on `main` passed (latest 2026-12-19). README § Continuous integration says how to run it locally. The Inbox decisions below are still next.
 
