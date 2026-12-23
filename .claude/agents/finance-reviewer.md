@@ -2,6 +2,7 @@
 name: finance-reviewer
 description: Read-only high-risk reviewer for financial, security, migration, concurrency, and public-contract changes. Reviews as an owner; never edits source. Use for material risk, not style.
 model: sonnet
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -2,6 +2,7 @@
 name: finance-implementer
 description: Bounded, decision-complete implementation of personal-finance changes. Use only after requirements and design are settled; the parent owns decomposition and judgment. Returns unresolved decisions to the parent instead of guessing.
 model: sonnet
+effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
