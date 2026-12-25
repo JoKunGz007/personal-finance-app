@@ -195,6 +195,33 @@ describe("readLinemanOrder: the December 2026 page", () => {
     expect(page(pinnedFirst().map((line) => line === "Call restaurant J" ? "J Call restaurant" : line)).restaurant).toBe("ร้านทดสอบ - สาขาทดสอบ");
   });
 
+  test("the back arrow read as > still opens the page, with Contact us on its own line", () => {
+    // Vision's reading of two real pages, 2026-12-25; `<` was the only arrow accepted before.
+    const flipped = (lines: readonly string[]) =>
+      lines.flatMap((line) => line === "< Order details Contact us" ? ["> Order details", "Contact us"] : [line]);
+    const read = readLinemanOrder([page(flipped(pinnedFirst())), page(flipped(pinnedSecond()))]);
+    expect(read).toEqual(readLinemanOrder([page(pinnedFirst()), page(pinnedSecond())]));
+    expect(read.ok).toBe(true);
+    expect(page(flipped(pinnedSecond())).shotAt).toBe(14 * 60 + 41);
+  });
+
+  test("the K PLUS icon read as words is not part of the payment method", () => {
+    const method = (printed: string) => {
+      const tail = PINNED_TAIL.map((line) => line.startsWith("Payment Method") ? `Payment Method ${printed}` : line);
+      const read = readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, tail))]);
+      return read.ok ? read.value.paymentMethod : read.code;
+    };
+    expect(method("K + K PLUS")).toBe("K PLUS");
+    expect(method("K+ K PLUS")).toBe("K PLUS");
+    expect(method("K PLUS")).toBe("K PLUS");
+    expect(method("SCB EASY")).toBe("SCB EASY");
+  });
+
+  test("a sentence that only mentions Order details is not an order page", () => {
+    const mention = pinnedSecond().map((line) => line === "< Order details Contact us" ? "See Order details" : line);
+    expect(readLinemanPage(words(mention))).toMatchObject({ ok: false, code: "NOT_AN_ORDER" });
+  });
+
   test("a whole-baht price misread with a leading zero refuses the order instead of throwing", () => {
     const misread = pinnedSecond().map((line) => line.replace("B60", "฿060"));
     expect(readLinemanOrder([page(pinnedFirst()), page(misread)])).toMatchObject({ ok: false, code: "ITEMS_MISMATCH" });

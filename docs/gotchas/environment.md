@@ -213,6 +213,6 @@ the top of `GOTCHAS.md`.
 ## Vision answers 403 `ACCESS_DENIED` "Permission denied on the service" though the key is set
 
 - Symptom: a Vision call returns HTTP 403, status `PERMISSION_DENIED`, reason `ACCESS_DENIED`, service `vision.googleapis.com`, even for an empty request.
-- Cause: not found. The refusal comes from Google, not from an image. The account's billing was the cause of the 403 of 2026-11-18 (entry above), so check that first; whether production's key is refused too was not tested.
-- Avoid: test with an empty body (`{"requests":[]}`), which reads no image, before a harness spends calls on real ones. Print the response's `error.details`, never the URL, which carries the key.
-- Verify: 2026-12-25, from this machine: two image calls and one empty request, all refused the same way.
+- Cause: the billing account linked to `ledger-ocr-test` was **Closed** again, the same cause as the entry above, on an account already upgraded to paid. Why Google closed it is inferred: a card on file had expired the month before, and nothing was owed. `Reopen billing account` was greyed out until the owner set a valid card as primary.
+- Avoid: in Billing → Payment method, set a valid primary card, then Account management → **Reopen billing account**; the key works unchanged. Replace a card there before it expires. To tell whether Vision is back, test with an empty body (`{"requests":[]}`), which reads no image, before a harness spends calls on real ones. Print the response's `error.details`, never the URL, which carries the key.
+- Verify: 2026-12-25, from this machine: two image calls and one empty request, all refused the same way; after the owner reopened the account, the same empty request answered 200. Production then read the waiting Inbox images the same day.
