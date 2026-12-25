@@ -132,3 +132,10 @@ Measured over 7 real orders, 2 screenshots each, read once through the app's own
 - **The join**: a later screenshot must repeat one of the two lines above `Menu`, and any complete priced dish the earlier one showed must reappear, priced the same. Two orders to the same address share those lines, so one order per pick and the owner's check are the safety.
 - **Split payment** (2 of 7): `Pay delivery fee with mobile banking ฿ n` or `… with LINE Pay`, under a larger total, with the food paid through เป๋าตัง. The `Pay …` amount is the order's charged amount, and the only part matched to the ledger.
 - **Matching**: the lag is read from the order time, on the charged amount (migration 036). Automatic matching is off until the stored orders are measured.
+
+### The December 2026 page (D-320)
+
+- The order time (`D MON YY, HH:MM`) is pinned under the title on **every** screenshot, above `Order No`. The restaurant's lines end at `Call restaurant`.
+- Dishes can print whole baht, after a struck-through old price; the fee can read `Low-cost delivery`. No `Pay … with …` line is printed.
+- **Charged**: with one `Payment Method`, the total. With เป๋าตัง in the payment the page prints no split and the order is refused.
+- **The join**: both pages must pin the same time; repeated dishes and the sums are checked as before.

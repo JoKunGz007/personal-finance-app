@@ -257,12 +257,12 @@ the top of `GOTCHAS.md`.
 
 - Symptom: a LINE MAN first page is refused with "The first screenshot shows no order time.", and its later pages wait on "Pick the top of the order page first …". Fixing the time alone would still stop at "No payment line was found."
 - Cause: around 2026-12 the order page moved the order-time line (`D MON YY, HH:MM`, still matched by `ORDER_TIME`) into a pinned header between `Order details` and the `Order No` line; `readLinemanPage` (`lib/delivery-lineman.ts`) searches only after `Order No`, and takes the restaurant up to the time line. After `Total` the page now prints `วิธีการชำระ (ค่าอาหาร / ค่าจัดส่ง)` and a `เป๋าตัง <method>` line with no amounts, so `readLinemanOrder` finds no `Pay … with …` line. The two lines above `Menu` are now the same on every page of every order, so the overlap rule joins pages of different orders without refusing.
-- Avoid: not fixed yet; three owner decisions are open (`PLAN.md` § Current checkpoint): which amount is charged without a `Pay` line (D-223), and joining pages by the pinned order time instead of the lines above `Menu`. The restaurant should end at the `Call restaurant …` line (which can carry a stray glyph).
-- Verify: 2026-12-05, a throwaway harness on the shipped functions over 4 real pages (value-free); with a stand-in `Pay` line both orders read and their sums closed.
+- Avoid: fixed by D-320: pages that pin a time join only on the same pinned time, the restaurant ends at `Call restaurant`, and one `Payment Method` charges the total. A payment shared with เป๋าตัง is refused, because the page prints no split. Variants seen by eye on one page of 2026-12: `Low-cost delivery` instead of `Delivery fee`, dish prices in whole baht (`฿n`, no decimals) and a struck-through old price before the real one. `linemanLine` removes the space before `฿`, which sits in the Thai Unicode block, so a rule cannot require that space.
+- Verify: 2026-12-05 over 4 real pages for the layout; 2026-12-25 on invented fixtures only for the fix. How Vision prints the struck-through price is unmeasured.
 
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 - Symptom: a 7-Eleven screenshot whose bottom is in the image is refused with "The bottom of this receipt (the payment, TID# and R# lines) is not in the screenshots."
 - Cause: the receipt prints no `R#` line; `parseReceiptText` (`lib/receipt-text.ts`) refuses with `MISSING_FIELD` ("No receipt number was found"), and `readScreenshotReceipt` (`lib/receipt-screenshot.ts`) reports every `MISSING_FIELD` as a missing bottom.
-- Avoid: not fixed yet; owner decision open: take the number from the screen header when `R#` is absent, or keep refusing with a sentence that names the missing `R#` line.
+- Avoid: fixed by D-320: still refused, with a sentence that names the missing `R#` line. The header number is not used, because nothing would cross-check it.
 - Verify: 2026-12-05, one real image (value-free): no `R#`-shaped text in Vision's raw output; the only waiting 7-Eleven image; 0 hosted `receipts` rows with its store code and number.

@@ -250,6 +250,12 @@ export function readScreenshotReceipt(pages: readonly ScreenshotPage[], headerTi
   const parsed = readings.reduce((best, reading) => (score(reading) > score(best) ? reading : best)).parsed;
   if (!parsed.ok) {
     if (parsed.code === "MISSING_FIELD") {
+      // Some receipts end at TID# and print no R# line (measured on 1 real image, 2026-12-05). The
+      // header's number alone is not trusted: a misread digit would save the receipt twice (D-320).
+      const shows = (start: RegExp) => pages.some((page) => page.body.some((line) => start.test(line)));
+      if (shows(/^TID#/u) && !shows(/^R#/u)) {
+        return { ok: false, code: "UNREADABLE", message: "This receipt shows no R# line under TID#, so its number cannot be checked and it is not saved. If the R# line is only cut off, add a screenshot that shows it." };
+      }
       return { ok: false, code: "NEEDS_MORE", message: "The bottom of this receipt (the payment, TID# and R# lines) is not in the screenshots. Scroll to the end of the receipt and add a screenshot of it." };
     }
     return { ok: false, code: "UNREADABLE", message: parsed.message };

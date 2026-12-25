@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-319**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-320**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -463,6 +463,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 —
  this file
 
+- **D-320** — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
 - **D-319** — The twenty-fourth boundary moves D-302 … D-310, because the file had reached 97% of its budget
 - **D-311** — The Inbox shows per-account coverage, the last statement mail and the last mail Sync, from two append-only bookkeeping tables (migration 064)
 - **D-312** — Coverage warns per account (migration 065), and past statement mail dates are backfilled (supersedes D-311's fixed 7-day line)
@@ -472,6 +473,16 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-320 — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
+
+- Date: 2026-12-25
+- Status: **Built and tested on invented fixtures; not yet run on a real Vision reading of this page** (Vision answered 403 that day, `docs/gotchas/environment.md`). Settles the three Inbox decisions deferred since 2026-12-05. The agent chose under the owner's standing rule (design calls are the agent's) after the owner said to proceed without blocking; the owner had seen picks 2 and 3 and may reverse any of them.
+- **Charged amount without a `Pay` line.** With one `Payment Method`, `chargedMinor` is the total: the page prints one payer and one total, and the five unsplit orders of D-223 charged their totals. With เป๋าตัง in the payment, the order is **refused**, not saved as "total minus food" (the agent's earlier suggestion). The page prints no split, the five images that could have been compared with the ledger expired, and discounts can fall on either part. A wrong charge would match the wrong ledger row. The rule applies only when the first page pins its time, so a `Pay` line that Vision misses on the older page still refuses. An amount below `Total`, or a bracketed payment heading, also refuses.
+- **Joining pages.** When both pages pin an order time, the times must be equal, and that replaces the "line above `Menu`" test, which is the same for every order to one address. Repeated dish prices and the order's sums still apply. Otherwise the older rule stands.
+- **7-Eleven without `R#`.** Refused (`UNREADABLE`) with a sentence naming `R#`. Taking the number from the screen header was rejected: `R#` is the only cross-check, and one misread digit would save the receipt twice.
+- **To reopen the เป๋าตัง case:** one real shared order whose bank or wallet row is in the ledger. Compare that row with total minus food, the fee, and the total.
+- **Review.** `/code-review` high on the diff: 3 findings (a bracketed heading taken as a method, a glyph before `Call restaurant`, a leading-zero price that threw and would have ended the whole drain), each fixed with a test that failed first.
 
 ## D-319 — The twenty-fourth boundary moves D-302 … D-310, because the file had reached 97% of its budget
 

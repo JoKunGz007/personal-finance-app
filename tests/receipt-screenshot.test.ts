@@ -119,6 +119,17 @@ describe("readScreenshotReceipt", () => {
     }
   });
 
+  test("a receipt that prints TID# but no R# line is refused by naming R#, not as a missing bottom", () => {
+    const read = readScreenshotReceipt([page([...HEADER, ...ITEMS, ...TAIL.slice(0, 3), ...FOOTER])]);
+    expect(read).toMatchObject({ ok: false, code: "UNREADABLE" });
+    expect(!read.ok && read.message).toContain("no R# line");
+  });
+
+  test("a receipt cut off above TID# still asks for the bottom", () => {
+    const read = readScreenshotReceipt([page([...HEADER, ...ITEMS, ...TAIL.slice(0, 2), ...FOOTER])]);
+    expect(read).toMatchObject({ ok: false, code: "NEEDS_MORE" });
+  });
+
   describe("a header time that alone disagrees with the R# line", () => {
     const shifted = [HEADER[0]!.map((token) => (token === "14:35" ? "14:36" : token)), ...HEADER.slice(1)];
     const disputed = () => page([...shifted, ...ITEMS, ...TAIL]);

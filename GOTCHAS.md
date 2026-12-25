@@ -41,6 +41,8 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - pdf.js loads under `next start` and fails on Vercel with "DOMMatrix is not defined"
 - An unanchored `coverage/` in `.gitignore` hides any source folder named `coverage`
 - Every Vision read answers `HTTP 403` once the Google Cloud billing account closes
+- Ledger sign-in fails with "can't find the page" after a quiet week, because the hosted Supabase project is paused
+- Vision answers 403 `ACCESS_DENIED` "Permission denied on the service" though the key is set
 
 ### Docker and the local Supabase projects
 

@@ -202,3 +202,17 @@ the top of `GOTCHAS.md`.
 - Cause: Google refuses Vision for a project without active billing. On 2026-11-18 the free trial had ended and the only billing account was **Closed**, so `ledger-ocr-test` (the project holding the Vision key) had none.
 - Avoid: in the Cloud console, Billing → Your billing accounts (clear the `Status: Active` filter to see a closed one) and Your projects. Upgrading the account restores the key unchanged; no app change is needed. Google has no spend cap for Vision, which is why the route counts its own calls (D-316).
 - Verify: 2026-11-18 (D-316). The console showed the closed free-trial account and `ledger-ocr-test` linked to it; after the owner upgraded, the account read Paid account.
+
+## Ledger sign-in fails with "can't find the page" after a quiet week, because the hosted Supabase project is paused
+
+- Symptom: Google sign-in opens a browser DNS error. The project's `*.supabase.co` host answers NXDOMAIN on every resolver, while `supabase.co` itself resolves; the Vercel page still loads.
+- Cause: Supabase pauses a Free Plan project after about 7 days of low activity and removes its DNS record. Nothing in the app or its environment variables changed. LINE bot uploads sent during the pause probably did not reach the Inbox (inferred, not measured).
+- Avoid: check the status before debugging auth: `node_modules\.bin\supabase.cmd projects list -o json` reports `INACTIVE`. The owner resumes it with **Resume project** in the Supabase dashboard; it took a few minutes. Retry from `/ledger`, not from the failed tab: the browser can keep the old DNS error for a while. No keep-alive job exists yet.
+- Verify: 2026-12-25. Status went `INACTIVE` to `COMING_UP` to `ACTIVE_HEALTHY`, and `auth/v1/authorize?provider=google` answered 302 shortly after. HTTP still failed for a short while after `ACTIVE_HEALTHY`, so wait on the HTTP answer, not the status.
+
+## Vision answers 403 `ACCESS_DENIED` "Permission denied on the service" though the key is set
+
+- Symptom: a Vision call returns HTTP 403, status `PERMISSION_DENIED`, reason `ACCESS_DENIED`, service `vision.googleapis.com`, even for an empty request.
+- Cause: not found. The refusal comes from Google, not from an image. The account's billing was the cause of the 403 of 2026-11-18 (entry above), so check that first; whether production's key is refused too was not tested.
+- Avoid: test with an empty body (`{"requests":[]}`), which reads no image, before a harness spends calls on real ones. Print the response's `error.details`, never the URL, which carries the key.
+- Verify: 2026-12-25, from this machine: two image calls and one empty request, all refused the same way.

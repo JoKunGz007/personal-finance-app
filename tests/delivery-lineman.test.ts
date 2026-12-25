@@ -131,3 +131,109 @@ describe("readLinemanOrder", () => {
     expect(readLinemanPage(words(["Invented other app", "Menu"]))).toMatchObject({ ok: false, code: "NOT_AN_ORDER" });
   });
 });
+
+// The December 2026 page: the order time is pinned under the title on every screenshot, dishes print
+// whole baht (sometimes after a struck-through old price), and no `Pay … with …` line is printed.
+const PINNED = "12 SEP 26, 21:00";
+const pinnedFirst = (time = PINNED, number = "000000001") => [
+  "14:40 4G 53", "< Order details Contact us", time,
+  `Order No. LMF - 260912-${number}`,
+  "ร้าน ทดสอบ - สาขา ทดสอบ >", "Call restaurant J",
+  "Delivery", ...OWNER_BLOCK, "Menu", "ข้าว", "Reorder"
+];
+const PINNED_TAIL = [
+  "Food ฿ 180.00", "Low - cost delivery ฿ 20.00",
+  "VIP LINE MAN VIP Delivery Discount - ฿ 20.00", "Coupon - ฿ 35.50",
+  "Total ? ฿ 144.50", "Payment Method K PLUS", "Green choice I need plastic cutleries"
+];
+const pinnedSecond = (time = PINNED, tail: readonly string[] = PINNED_TAIL) => [
+  "14:41 4G 53", "< Order details Contact us", time,
+  ...OWNER_BLOCK.slice(2), "Menu",
+  "1 ข้าว ผัด ทดสอบ ฿ 200 ฿ 120", "ไข่ ดาว",
+  "1 1แถม1 ทดสอบ B60",
+  ...tail, "Reorder"
+];
+
+describe("readLinemanOrder: the December 2026 page", () => {
+  test("one payment method and no Pay line charges the whole total, and the owner's block stays out", () => {
+    const read = readLinemanOrder([page(pinnedFirst()), page(pinnedSecond())]);
+    expect(read).toEqual({
+      ok: true,
+      value: {
+        platform: "lineman", bookingId: "LMF-260912-000000001", restaurant: "ร้านทดสอบ - สาขาทดสอบ",
+        orderedAt: "2026-09-12T21:00:00+07:00", paymentMethod: "K PLUS",
+        items: [
+          { position: 1, quantity: 1, name: "ข้าวผัดทดสอบ", options: ["ไข่ดาว"], amountMinor: "12000" },
+          { position: 2, quantity: 1, name: "1แถม1 ทดสอบ", options: [], amountMinor: "6000" }
+        ],
+        foodMinor: "18000", deliveryFeeMinor: "2000",
+        adjustments: [
+          { position: 1, kind: "discount", name: "VIP LINE MAN VIP Delivery Discount", amountMinor: "2000" },
+          { position: 2, kind: "discount", name: "Coupon", amountMinor: "3550" }
+        ],
+        totalMinor: "14450", chargedMinor: "14450"
+      }
+    });
+    const text = JSON.stringify(read);
+    for (const secret of ["Invented Name", "0000000000", "Invented Road", "Invented note"]) expect(text).not.toContain(secret);
+  });
+
+  test("a payment shared with เป๋าตัง and no printed split is refused, never guessed", () => {
+    const shared = PINNED_TAIL.flatMap((line) => line.startsWith("Payment Method")
+      ? ["วิธี การ ชำระ ( ค่า อาหาร / ค่า จัดส่ง )", "เป๋า ตัง K PLUS"] : [line]);
+    const read = readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, shared))]);
+    expect(read).toMatchObject({ ok: false, code: "MALFORMED_LINE" });
+    expect(!read.ok && read.message).toContain("เป๋าตัง");
+  });
+
+  test("a bracketed payment heading is not a payment method, so nothing is taken as charged", () => {
+    const tail = PINNED_TAIL.map((line) => line.startsWith("Payment Method") ? "Payment Method ( Food / Delivery )" : line);
+    expect(readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, tail))])).toMatchObject({ ok: false, code: "NEEDS_MORE" });
+  });
+
+  test("a stray glyph before Call restaurant does not hide the restaurant", () => {
+    expect(page(pinnedFirst().map((line) => line === "Call restaurant J" ? "J Call restaurant" : line)).restaurant).toBe("ร้านทดสอบ - สาขาทดสอบ");
+  });
+
+  test("a whole-baht price misread with a leading zero refuses the order instead of throwing", () => {
+    const misread = pinnedSecond().map((line) => line.replace("B60", "฿060"));
+    expect(readLinemanOrder([page(pinnedFirst()), page(misread)])).toMatchObject({ ok: false, code: "ITEMS_MISMATCH" });
+  });
+
+  test("a Pay line still decides the charge when the page prints one", () => {
+    const tail = [...PINNED_TAIL.slice(0, 4), "Pay delivery fee with mobile banking ฿ 20.00", ...PINNED_TAIL.slice(4)];
+    const read = readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, tail))]);
+    expect(read.ok && [read.value.totalMinor, read.value.chargedMinor]).toEqual(["14450", "2000"]);
+  });
+
+  test("an order with no payment method line, or an amount below Total, is refused", () => {
+    const none = PINNED_TAIL.filter((line) => !line.startsWith("Payment Method"));
+    expect(readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, none))])).toMatchObject({ ok: false, code: "NEEDS_MORE" });
+    const priced = [...PINNED_TAIL, "Invented wallet ฿ 40.00"];
+    expect(readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, priced))])).toMatchObject({ ok: false, code: "MALFORMED_LINE" });
+  });
+
+  test("pages with different pinned times never join, though the lines above Menu are the same", () => {
+    expect(readLinemanOrder([page(pinnedFirst()), page(pinnedSecond("12 SEP 26, 21:07"))])).toMatchObject({ ok: false, code: "NO_OVERLAP" });
+  });
+
+  test("pages with the same pinned time join even when the lines above Menu were scrolled away", () => {
+    const scrolled = pinnedSecond().filter((line) => !OWNER_BLOCK.includes(line));
+    expect(readLinemanOrder([page(pinnedFirst()), page(scrolled)]).ok).toBe(true);
+  });
+
+  test("a dish priced differently on the next page refuses the join, whole baht included", () => {
+    const first = page([...pinnedFirst().slice(0, -2), "1 ข้าว ผัด ทดสอบ ฿ 125", "ไข่", "Reorder"]);
+    expect(readLinemanOrder([first, page(pinnedSecond())])).toMatchObject({ ok: false, code: "NO_OVERLAP" });
+  });
+
+  test("without the Call restaurant line the restaurant is refused, so no owner detail can become its name", () => {
+    expect(readLinemanPage(words(pinnedFirst().filter((line) => !line.startsWith("Call restaurant")))))
+      .toMatchObject({ ok: false, code: "MALFORMED_LINE", message: "The first screenshot shows no restaurant." });
+  });
+
+  test("the older page without a pinned time and without a Pay line still asks for more", () => {
+    const tail = TAIL.filter((line) => !line.startsWith("Pay with"));
+    expect(readLinemanOrder([page(FIRST), page(SECOND(tail))])).toMatchObject({ ok: false, code: "NEEDS_MORE" });
+  });
+});
