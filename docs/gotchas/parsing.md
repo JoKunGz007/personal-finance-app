@@ -258,7 +258,14 @@ the top of `GOTCHAS.md`.
 - Symptom: a LINE MAN first page is refused with "The first screenshot shows no order time.", and its later pages wait on "Pick the top of the order page first …". Fixing the time alone would still stop at "No payment line was found."
 - Cause: around 2026-12 the order page moved the order-time line (`D MON YY, HH:MM`, still matched by `ORDER_TIME`) into a pinned header between `Order details` and the `Order No` line; `readLinemanPage` (`lib/delivery-lineman.ts`) searches only after `Order No`, and takes the restaurant up to the time line. After `Total` the page now prints `วิธีการชำระ (ค่าอาหาร / ค่าจัดส่ง)` and a `เป๋าตัง <method>` line with no amounts, so `readLinemanOrder` finds no `Pay … with …` line. The two lines above `Menu` are now the same on every page of every order, so the overlap rule joins pages of different orders without refusing.
 - Avoid: fixed by D-320: pages that pin a time join only on the same pinned time, the restaurant ends at `Call restaurant`, and one `Payment Method` charges the total. A payment shared with เป๋าตัง is refused, because the page prints no split. Variants seen by eye on one page of 2026-12: `Low-cost delivery` instead of `Delivery fee`, dish prices in whole baht (`฿n`, no decimals) and a struck-through old price before the real one. `linemanLine` removes the space before `฿`, which sits in the Thai Unicode block, so a rule cannot require that space.
-- Verify: 2026-12-05 over 4 real pages for the layout; 2026-12-25 on invented fixtures only for the fix. How Vision prints the struck-through price is unmeasured.
+- Verify: 2026-12-05 over 4 real pages for the layout; 2026-12-25 on real pages: 2 orders imported from the live Inbox, and on 2 more pages Vision printed the struck-through price as `$ old $ new`, which the reader handles.
+
+## Vision reads the LINE MAN back arrow as `>`, and the K PLUS icon as `K +`
+
+- Symptom: a LINE MAN second page waits as "Not imported automatically yet." while its first page asks for "the screenshot showing the Food line and the Total"; or a stored order's payment method reads `K + K PLUS`.
+- Cause: the title line came back as `> Order details`, and `HEADING` in `lib/delivery-lineman.ts` accepted only `<`, so the page was `NOT_AN_ORDER`. Other pages of the same layout read `<` or no arrow. The icon beside the method was returned as words.
+- Avoid: `HEADING` takes `<` or `>`, and the icon's words are stripped from the method. When a page of a known layout is `NOT_AN_ORDER`, read Vision's title line first.
+- Verify: 2026-12-25, Vision's words for 2 real held pages; red-proved in `tests/delivery-lineman.test.ts`. One order stored before the fix keeps the old wording.
 
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line
 

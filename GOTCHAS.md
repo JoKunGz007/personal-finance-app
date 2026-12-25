@@ -43,6 +43,7 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - Every Vision read answers `HTTP 403` once the Google Cloud billing account closes
 - Ledger sign-in fails with "can't find the page" after a quiet week, because the hosted Supabase project is paused
 - Vision answers 403 `ACCESS_DENIED` "Permission denied on the service" though the key is set
+- Opening the Inbox imports and deletes images before a reading can be compared with them
 
 ### Docker and the local Supabase projects
 
@@ -147,6 +148,7 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - A screenshot receipt with a blank time is refused unless it carries two time candidates
 - A screenshot `MISMATCH` and a LINE MAN `NOT_AN_ORDER` each used to cover several different refusals
 - LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
+- Vision reads the LINE MAN back arrow as `>`, and the K PLUS icon as `K +`
 - A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 ### Real data, masking and privacy

@@ -216,3 +216,10 @@ the top of `GOTCHAS.md`.
 - Cause: the billing account linked to `ledger-ocr-test` was **Closed** again, the same cause as the entry above, on an account already upgraded to paid. Why Google closed it is inferred: a card on file had expired the month before, and nothing was owed. `Reopen billing account` was greyed out until the owner set a valid card as primary.
 - Avoid: in Billing → Payment method, set a valid primary card, then Account management → **Reopen billing account**; the key works unchanged. Replace a card there before it expires. To tell whether Vision is back, test with an empty body (`{"requests":[]}`), which reads no image, before a harness spends calls on real ones. Print the response's `error.details`, never the URL, which carries the key.
 - Verify: 2026-12-25, from this machine: two image calls and one empty request, all refused the same way; after the owner reopened the account, the same empty request answered 200. Production then read the waiting Inbox images the same day.
+
+## Opening the Inbox imports and deletes images before a reading can be compared with them
+
+- Symptom: checking a reading against its screenshot on the live app finds the image already gone. While the queue drains, cards also move, so a click by coordinates can land on **Remove**.
+- Cause: opening `/inbox` moves waiting LINE images in and drains the queue at once; an imported file is removed from Storage (`lib/browser/inbox-importer.ts`).
+- Avoid: ask the owner to keep the originals, or enlarge the cards before the drain reaches them. Click by element reference, never by coordinates, until the drain has finished.
+- Verify: 2026-12-25, 18 files on the live Inbox; the imported ones could be checked only by their sums and ledger matches.
