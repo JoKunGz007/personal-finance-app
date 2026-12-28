@@ -14,6 +14,23 @@ export function formatDayMonth(date: string): string {
   return `${Number(date.slice(8, 10))} ${month}`;
 }
 
+/** `28 Oct – 3 Nov 2026`; the first year only when it differs; one day alone prints once. From the strings alone. */
+export function formatDayRange(from: string, to: string): string {
+  const end = `${formatDayMonth(to)} ${to.slice(0, 4)}`;
+  if (from === to) return end;
+  const start = formatDayMonth(from);
+  return `${from.slice(0, 4) === to.slice(0, 4) ? start : `${start} ${from.slice(0, 4)}`} – ${end}`;
+}
+
+/** Where two stored statements do not join up (`list_statement_gaps`, migration 069). */
+export type StatementGap = { readonly kind: "missing" | "unchanged"; readonly fromDate: string; readonly toDate: string };
+
+/** `missing` is known: the balances differ. `unchanged` is only days no statement covers, so it never says nothing is missing. */
+export function describeStatementGap(gap: StatementGap): string {
+  const range = formatDayRange(gap.fromDate, gap.toDate);
+  return gap.kind === "missing" ? `Rows missing: request a statement for ${range}` : `No statement for ${range}, balance unchanged`;
+}
+
 /** `21:40:00` -> `21:40`, from the string alone. */
 export function formatWallTime(time: string): string {
   return time.slice(0, 5);

@@ -298,7 +298,8 @@ const coverageSchema = z.object({
     newestTime: z.string().nullable(),
     lastStatementMailAt: z.string().nullable(),
     // Defaulted so a build ahead of migration 065 still loads coverage at the 065 default.
-    warnAfterDays: z.number().int().min(1).max(365).default(DEFAULT_COVERAGE_WARN_DAYS)
+    warnAfterDays: z.number().int().min(1).max(365).default(DEFAULT_COVERAGE_WARN_DAYS),
+    gaps: z.array(z.object({ kind: z.enum(["missing", "unchanged"]), fromDate: z.string(), toDate: z.string() }))
   })),
   lastSync: z.object({ finishedAt: z.string(), complete: z.boolean() }).nullable()
 });

@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-325**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-326**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -464,6 +464,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
  this file
 
 - **D-323** — A KBANK row that prints an effective date in place of the time is read with a blank time
+- **D-326** — Coverage warns when two stored statements' balances do not join, and only notes days no statement covers when they do (migration 069)
 - **D-325** — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
 - **D-324** — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
 - **D-322** — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
@@ -478,6 +479,19 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-326 — Coverage warns when two stored statements' balances do not join, and only notes days no statement covers when they do (migration 069)
+
+- Date: 2026-12-29
+- Status: **Built and tested; migration 069 not on hosted, app not deployed.** The owner asked for gaps in Coverage and asked what happens when a gap truly held no transaction.
+- **Rule.** `list_statement_gaps()` compares each confirmed statement's opening balance with the newest balance an earlier-starting statement of the account gives before it starts (if several have that day, one match is enough). Different: `missing`, from the last known day to the next start, a warning that flags the account and names the range to request. Same, with days in no statement's period: `unchanged`, a muted note and no flag.
+- **Why the note stays.** Money that comes in and goes out again in full leaves the balances matching. This is not only theory: the KBANK account is often emptied to zero, and removing one real KBANK statement in a simulation left the balances matching. So the note says "balance unchanged", never "nothing missing".
+- **Krungthai.** A KTB `period_end` is the requested range, so `missing` never reads it. `unchanged` does, and can miss a stretch after a KTB statement.
+- **Limits.** Nothing is said about days after the newest statement (the age warning covers them) or before the first.
+- **Measured on hosted, value-free (2026-12-29).** All 65 joins match: no warning, and one `unchanged` stretch of 9 days (KBANK). Removing each interior statement in turn: every one of the 13 SCB and 1 KTB statements holding rows of their own was detected, and no redundant one raised a warning. Of 5 for KBANK, 3 held only re-prints, 1 was detected and 1 is the zero-balance case above.
+- **Speed.** The first version took 14 s as the owner role on tables without statistics (0.3 s with them); the join order is now fixed in the query, 0.4 s without.
+- **Order.** The route refuses coverage when this read fails, so migration 069 goes to hosted before the app is deployed.
+- Evidence: `supabase/tests/042_statement_gaps.sql` (17; seven safeguards broken one at a time, a test failed for each), all pgTAP 44 files / 1,126. Vitest 2,312 passed / 19 skipped, types, lint, build. As the owner role on hosted the query took 0.19 s. Two independent reviews; their one shared finding (an account whose statements hold no rows was not flagged) is fixed, test first.
 
 ## D-325 — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
 

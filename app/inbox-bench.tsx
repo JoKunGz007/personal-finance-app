@@ -9,8 +9,9 @@ import {
   syncSevenElevenMail, type AccountCoverage, type MailboxStatementTotal, type MailSyncOutcome
 } from "@/lib/browser/mail-sync";
 import {
-  coverageAge, coverageAgeDays, coverageTone, dayCount, formatDayMonth, formatInstantDay, formatInstantDayTime, formatWallTime, relativeAge,
-  requestNowReach
+  coverageAge, coverageAgeDays, coverageTone, dayCount, describeStatementGap, formatDayMonth, formatInstantDay, formatInstantDayTime, formatWallTime, relativeAge,
+  requestNowReach,
+  type StatementGap
 } from "@/lib/coverage";
 import { bangkokToday } from "@/lib/dates";
 import type { BankCode } from "@/lib/statement-frame";
@@ -135,6 +136,7 @@ export type CoverageRowView = {
   readonly newestTime: string | null;
   readonly lastStatementMailAt: string | null;
   readonly warnAfterDays: number;
+  readonly gaps: readonly StatementGap[];
 };
 
 /** "Up to date until": the newest statement row per account and the last mail Sync (migration 064). */
@@ -210,13 +212,13 @@ export function describeLastSync(lastSync: AccountCoverage["lastSync"], now: Dat
   return `Last mail Sync ${formatInstantDayTime(lastSync.finishedAt)} · ${relativeAge(lastSync.finishedAt, now)}${lastSync.complete ? "" : " · some sources failed"}`;
 }
 
-/** Account · Newest row · Statements: requested now, last mail, warning (CSS `.sync-table.coverage-table`). */
+/** Account · Newest row · Statements: gaps, requested now, last mail, warning (CSS `.sync-table.coverage-table`). Missing rows flag the account whatever its age. */
 export function CoverageTable({ rows, today }: { rows: readonly CoverageRowView[]; today: string }) {
   return (
     <ul className="sync-table coverage-table">
       <li className="sync-head" aria-hidden="true"><span>Account</span><span>Newest row</span><span>Statements</span></li>
       {rows.map((row) => {
-        const tone = row.newestDate === null ? "waiting" : coverageTone(coverageAgeDays(row.newestDate, today), row.warnAfterDays);
+        const tone = row.gaps.some((gap) => gap.kind === "missing") ? "check" : row.newestDate === null ? "waiting" : coverageTone(coverageAgeDays(row.newestDate, today), row.warnAfterDays);
         const status = row.newestDate === null
           ? "No rows yet"
           : `${formatDayMonth(row.newestDate)}${row.newestTime ? ` ${formatWallTime(row.newestTime)}` : ""} · ${coverageAge(row.newestDate, today)}`;
@@ -228,6 +230,7 @@ export function CoverageTable({ rows, today }: { rows: readonly CoverageRowView[
               <strong>{row.name}</strong>
               <span className="sync-status">{status}</span>
               <span className="sync-details">
+                {row.gaps.map((gap) => <span key={`${gap.kind} ${gap.toDate}`} className={`coverage-gap-${gap.kind}`}>{describeStatementGap(gap)}</span>)}
                 {reach ? <span className="coverage-reach">{reach}</span> : null}
                 <span>Last mail {row.lastStatementMailAt ? formatInstantDay(row.lastStatementMailAt) : "—"}</span>
                 <span>Warns after {dayCount(row.warnAfterDays)}</span>

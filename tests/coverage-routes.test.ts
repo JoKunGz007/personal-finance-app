@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The mail-sync-runs and coverage routes (migration 064). The client is a stub; every value is invented.
 const ACCOUNT = "aaaaaaaa-0000-4000-8000-000000000001";
+const OTHER = "aaaaaaaa-0000-4000-8000-000000000002";
 
 const state = vi.hoisted(() => ({
   owner: true,
   rpcCalls: [] as { name: string; args: unknown }[],
   rpc: { data: null as unknown, error: null as unknown },
+  gaps: { data: [] as unknown, error: null as unknown },
   syncRows: { data: [] as unknown[], error: null as unknown }
 }));
 
@@ -16,7 +18,7 @@ vi.mock("@/lib/server/supabase", () => ({
   strongOwnerClient: async () => state.owner ? ({
     ok: true,
     supabase: {
-      rpc: async (name: string, args?: unknown) => { state.rpcCalls.push({ name, args }); return state.rpc; },
+      rpc: async (name: string, args?: unknown) => { state.rpcCalls.push({ name, args }); return name === "list_statement_gaps" ? state.gaps : state.rpc; },
       from: (table: string) => {
         if (table !== "mail_sync_runs") throw new Error(`unexpected table ${table}`);
         const chain = {
@@ -38,6 +40,7 @@ beforeEach(() => {
   state.owner = true;
   state.rpcCalls = [];
   state.rpc = { data: null, error: null };
+  state.gaps = { data: [], error: null };
   state.syncRows = { data: [], error: null };
 });
 
@@ -88,17 +91,47 @@ describe("GET /api/v1/accounts/coverage", () => {
     const response = await GET();
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      accounts: [{ accountId: ACCOUNT, newestDate: "2026-10-20", newestTime: "13:45:00", lastStatementMailAt: "2026-10-21T02:00:00+00:00", warnAfterDays: 7 }],
+      accounts: [{ accountId: ACCOUNT, newestDate: "2026-10-20", newestTime: "13:45:00", lastStatementMailAt: "2026-10-21T02:00:00+00:00", warnAfterDays: 7, gaps: [] }],
       lastSync: { finishedAt: "2026-10-25T01:00:00+00:00", complete: true }
     });
-    expect(state.rpcCalls).toEqual([{ name: "list_account_coverage", args: undefined }]);
+    expect(state.rpcCalls).toEqual([{ name: "list_account_coverage", args: undefined }, { name: "list_statement_gaps", args: undefined }]);
+  });
+
+  it("gives each account its own gaps, in the order the database wrote them", async () => {
+    const row = { newest_date: null, newest_time: null, last_statement_mail_at: null, warn_after_days: 35 };
+    state.rpc = { data: [{ account_id: ACCOUNT, ...row }, { account_id: OTHER, ...row }], error: null };
+    state.gaps = {
+      data: [
+        { account_id: OTHER, kind: "unchanged", from_date: "2026-01-05", to_date: "2026-01-09" },
+        { account_id: OTHER, kind: "missing", from_date: "2026-02-05", to_date: "2026-02-09" }
+      ],
+      error: null
+    };
+    const { GET } = await import("@/app/api/v1/accounts/coverage/route");
+    const { accounts } = await (await GET()).json() as { accounts: { accountId: string; gaps: unknown }[] };
+    expect(accounts.map(({ accountId, gaps }) => ({ accountId, gaps }))).toEqual([
+      { accountId: ACCOUNT, gaps: [] },
+      { accountId: OTHER, gaps: [
+        { kind: "unchanged", fromDate: "2026-01-05", toDate: "2026-01-09" },
+        { kind: "missing", fromDate: "2026-02-05", toDate: "2026-02-09" }
+      ] }
+    ]);
+  });
+
+  it("answers 400 when the gaps read errors, rather than showing no gaps", async () => {
+    state.rpc = { data: [], error: null };
+    state.gaps = { data: null, error: { message: "invented" } };
+    const { GET } = await import("@/app/api/v1/accounts/coverage/route");
+    const response = await GET();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Account coverage could not be loaded." });
   });
 
   it("keeps nulls and answers lastSync null when no sync row exists", async () => {
     state.rpc = { data: [{ account_id: ACCOUNT, newest_date: null, newest_time: null, last_statement_mail_at: null, warn_after_days: 35 }], error: null };
     const { GET } = await import("@/app/api/v1/accounts/coverage/route");
     expect(await (await GET()).json()).toEqual({
-      accounts: [{ accountId: ACCOUNT, newestDate: null, newestTime: null, lastStatementMailAt: null, warnAfterDays: 35 }],
+      accounts: [{ accountId: ACCOUNT, newestDate: null, newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [] }],
       lastSync: null
     });
   });

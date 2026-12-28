@@ -85,13 +85,22 @@ describe("SyncTable (PLAN Open item 10)", () => {
 
 describe("the Coverage table", () => {
   const rows: CoverageRowView[] = [
-    { accountId: "a", name: "Everyday account", bankCode: null, newestDate: "2026-03-13", newestTime: "21:40:00", lastStatementMailAt: "2026-03-11T05:00:00Z", warnAfterDays: 7 },
-    { accountId: "b", name: "Savings account", bankCode: null, newestDate: "2026-03-06", newestTime: null, lastStatementMailAt: null, warnAfterDays: 7 },
-    { accountId: "c", name: "Credit card", bankCode: null, newestDate: null, newestTime: null, lastStatementMailAt: null, warnAfterDays: 1 },
-    { accountId: "d", name: "Old card", bankCode: null, newestDate: "2026-03-06", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35 },
-    { accountId: "e", name: "Bank K", bankCode: "KBANK", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35 },
-    { accountId: "f", name: "Bank S", bankCode: "SCB", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35 },
-    { accountId: "g", name: "Bank T", bankCode: "KTB", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35 }
+    { accountId: "a", name: "Everyday account", bankCode: null, newestDate: "2026-03-13", newestTime: "21:40:00", lastStatementMailAt: "2026-03-11T05:00:00Z", warnAfterDays: 7, gaps: [] },
+    { accountId: "b", name: "Savings account", bankCode: null, newestDate: "2026-03-06", newestTime: null, lastStatementMailAt: null, warnAfterDays: 7, gaps: [] },
+    { accountId: "c", name: "Credit card", bankCode: null, newestDate: null, newestTime: null, lastStatementMailAt: null, warnAfterDays: 1, gaps: [] },
+    { accountId: "d", name: "Old card", bankCode: null, newestDate: "2026-03-06", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [] },
+    { accountId: "e", name: "Bank K", bankCode: "KBANK", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [] },
+    { accountId: "f", name: "Bank S", bankCode: "SCB", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [] },
+    { accountId: "g", name: "Bank T", bankCode: "KTB", newestDate: "2026-03-10", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [] },
+    { accountId: "h", name: "Gappy", bankCode: null, newestDate: "2026-03-13", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [
+      { kind: "unchanged", fromDate: "2025-12-28", toDate: "2026-01-03" }, { kind: "missing", fromDate: "2026-02-01", toDate: "2026-02-04" }
+    ] },
+    { accountId: "i", name: "Quiet", bankCode: null, newestDate: "2026-03-13", newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [
+      { kind: "unchanged", fromDate: "2026-02-01", toDate: "2026-02-04" }
+    ] },
+    { accountId: "j", name: "Rowless", bankCode: null, newestDate: null, newestTime: null, lastStatementMailAt: null, warnAfterDays: 35, gaps: [
+      { kind: "missing", fromDate: "2026-02-01", toDate: "2026-02-04" }
+    ] }
   ];
   const doc = new DOMParser().parseFromString(renderToStaticMarkup(createElement(CoverageTable, { rows, today: "2026-03-14" })), "text/html");
   const items = [...doc.querySelectorAll("li.sync-row")];
@@ -128,6 +137,22 @@ describe("the Coverage table", () => {
     expect(reach(4)).toBe("Requested now: up to end of 13 Mar");
     expect(reach(5)).toBe("Requested now: up to 13 Mar ~23:00");
     expect(reach(6)).toBe("Requested now: up to now");
+  });
+  it("flags a fresh account with missing rows and lists every gap", () => {
+    expect(items[7]!.className).toBe("sync-row sync-check");
+    expect(items[7]!.querySelector(".sync-mark")!.textContent).toBe("!");
+    expect(items[7]!.querySelector(".coverage-gap-missing")!.textContent).toBe("Rows missing: request a statement for 1 Feb – 4 Feb 2026");
+    expect(items[7]!.querySelector(".coverage-gap-unchanged")!.textContent).toBe("No statement for 28 Dec 2025 – 3 Jan 2026, balance unchanged");
+  });
+  it("flags missing rows even when no statement of the account has a row", () => {
+    expect(items[9]!.className).toBe("sync-row sync-check");
+    expect(items[9]!.querySelector(".sync-status")!.textContent).toBe("No rows yet");
+  });
+  it("notes an unchanged balance without flagging the account", () => {
+    expect(items[8]!.className).toBe("sync-row sync-done");
+    expect(items[8]!.querySelector(".coverage-gap-unchanged")!.textContent).toBe("No statement for 1 Feb – 4 Feb 2026, balance unchanged");
+    expect(items[8]!.querySelector(".coverage-gap-missing")).toBeNull();
+    expect(items[0]!.querySelector("[class^=coverage-gap]")).toBeNull();
   });
   it("words the last Sync line", () => {
     const now = new Date("2026-03-14T09:30:00Z");

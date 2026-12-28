@@ -12,20 +12,25 @@ type CoverageRow = {
   warn_after_days: number;
 };
 
+type GapRow = { account_id: string; kind: "missing" | "unchanged"; from_date: string; to_date: string };
+
 const warnBodySchema = z.object({
   accountId: z.string().uuid(),
   warnAfterDays: z.number().int().min(1).max(365)
 }).strict();
 
-// How far each account's stored rows reach, when the mail carrying its latest statement arrived, and
-// when the mailbox was last synced (migration 064). Dates and times pass through as the database wrote them.
+// How far each account's stored rows reach, where its statements do not join up (migration 069), when
+// the mail carrying its latest statement arrived, and when the mailbox was last synced (migration 064). Dates and times pass through as the database wrote them.
 export async function GET() {
   const auth = await strongOwnerClient();
   if (!auth.ok) return routeError(auth.message, auth.status);
 
-  const coverage = await auth.supabase.rpc("list_account_coverage");
-  if (coverage.error) {
-    logMailSyncFailure("accounts/coverage", "read", 400, coverage.error);
+  const [coverage, gaps] = await Promise.all([
+    auth.supabase.rpc("list_account_coverage"),
+    auth.supabase.rpc("list_statement_gaps")
+  ]);
+  if (coverage.error || gaps.error) {
+    logMailSyncFailure("accounts/coverage", "read", 400, coverage.error ?? gaps.error);
     return routeError("Account coverage could not be loaded.", 400);
   }
   const sync = await auth.supabase
@@ -38,6 +43,7 @@ export async function GET() {
     return routeError("Account coverage could not be loaded.", 400);
   }
 
+  const gapRows = (gaps.data ?? []) as GapRow[];
   const last = sync.data?.[0] as { finished_at: string; complete: boolean } | undefined;
   return Response.json({
     accounts: ((coverage.data ?? []) as CoverageRow[]).map((row) => ({
@@ -45,7 +51,9 @@ export async function GET() {
       newestDate: row.newest_date,
       newestTime: row.newest_time,
       lastStatementMailAt: row.last_statement_mail_at,
-      warnAfterDays: row.warn_after_days
+      warnAfterDays: row.warn_after_days,
+      gaps: gapRows.filter((gap) => gap.account_id === row.account_id)
+        .map((gap) => ({ kind: gap.kind, fromDate: gap.from_date, toDate: gap.to_date }))
     })),
     lastSync: last ? { finishedAt: last.finished_at, complete: last.complete } : null
   }, { headers: noStoreHeaders });

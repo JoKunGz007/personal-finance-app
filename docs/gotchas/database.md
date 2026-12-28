@@ -183,6 +183,7 @@ the top of `GOTCHAS.md`.
 - Symptom: a page refuses its read on hosted ("could not be loaded in full") while the same function, run with `supabase db query --linked`, answers in milliseconds.
 - Cause: `db query` runs as `postgres`, which bypasses row-level security. As `authenticated`, every row a correlated subquery touches re-runs the policy (`private.has_strong_owner_access`), so cost grows with ledger rows × inner rows; a paged `count: "exact"` read runs the function twice; `authenticated` has an 8 s statement timeout. A small local database hides it.
 - Avoid: read each source once (materialized CTEs, a grouped join) rather than a correlated subquery per row. Before pushing a new read RPC, time it on hosted as the owner: in one transaction, `set_config('request.jwt.claims', …)` with the owner's `sub` and `aal2`, `set local role authenticated`, time the call, `rollback`.
+- Also: time it on freshly loaded local tables, with no `analyze`. Without statistics the planner may expect one row and re-read a whole table, policy included, per outer row; `cross join lateral (… offset 0)` fixes the order (D-326: 14 s to 0.4 s).
 - Verify: 2026-10-11 (D-272): 056's `shopee_ledger_rows()` about 6 s as the owner, 058 119 ms, the same rows.
 
 ## A request that passes `getUser()` can still read with an expired token (PGRST303)

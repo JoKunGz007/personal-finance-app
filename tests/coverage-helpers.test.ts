@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_COVERAGE_WARN_DAYS, coverageAge, coverageAgeDays, coverageTone, formatDayMonth, formatInstantDay, formatInstantDayTime, formatWallTime, relativeAge, requestNowReach
+  DEFAULT_COVERAGE_WARN_DAYS, coverageAge, coverageAgeDays, coverageTone, describeStatementGap, formatDayMonth, formatDayRange, formatInstantDay, formatInstantDayTime, formatWallTime, relativeAge, requestNowReach
 } from "@/lib/coverage";
 
 describe("coverageAge (calendar dates, invented values)", () => {
@@ -15,6 +15,18 @@ describe("coverageAge (calendar dates, invented values)", () => {
     expect(coverageAge("2024-02-28", "2024-03-01")).toBe("2 days");
     expect(coverageAge("2025-12-31", "2026-01-01")).toBe("1 day");
     expect(coverageAge("2025-12-25", "2026-01-02")).toBe("8 days");
+  });
+});
+
+describe("statement gaps", () => {
+  it("prints a range with one year, two years when they differ, and one day once", () => {
+    expect(formatDayRange("2026-10-28", "2026-11-03")).toBe("28 Oct – 3 Nov 2026");
+    expect(formatDayRange("2025-12-28", "2026-01-03")).toBe("28 Dec 2025 – 3 Jan 2026");
+    expect(formatDayRange("2026-11-03", "2026-11-03")).toBe("3 Nov 2026");
+  });
+  it("asks for a statement only when rows are known to be missing", () => {
+    expect(describeStatementGap({ kind: "missing", fromDate: "2026-10-28", toDate: "2026-11-03" })).toBe("Rows missing: request a statement for 28 Oct – 3 Nov 2026");
+    expect(describeStatementGap({ kind: "unchanged", fromDate: "2026-10-28", toDate: "2026-11-03" })).toBe("No statement for 28 Oct – 3 Nov 2026, balance unchanged");
   });
 });
 

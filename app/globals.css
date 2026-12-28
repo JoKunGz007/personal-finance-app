@@ -1306,7 +1306,8 @@ footer p { margin: 0; }
 .warn-days-editor { display: grid; gap: 10px; max-width: 420px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 /* The Coverage gear: the `(i)` circle's look, pushed to the heading's right edge. */
 .cash-heading .coverage-settings { margin-left: auto; font-style: normal; }
-.coverage-reach { color: var(--muted); }
+.coverage-reach, .coverage-gap-unchanged { color: var(--muted); }
+.coverage-gap-missing { color: var(--sync-warn); font-weight: 600; }
 .warn-days-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .warn-days-row input { width: 96px; height: 47px; padding: 10px 12px; color: var(--navy); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper-strong); font: inherit; }
 .inbox-view-toggle { margin: 0 0 12px; }
