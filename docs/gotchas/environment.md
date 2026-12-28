@@ -207,7 +207,7 @@ the top of `GOTCHAS.md`.
 
 - Symptom: Google sign-in opens a browser DNS error. The project's `*.supabase.co` host answers NXDOMAIN on every resolver, while `supabase.co` itself resolves; the Vercel page still loads.
 - Cause: Supabase pauses a Free Plan project after about 7 days of low activity and removes its DNS record. Nothing in the app or its environment variables changed. LINE bot uploads sent during the pause probably did not reach the Inbox (inferred, not measured).
-- Avoid: check the status before debugging auth: `node_modules\.bin\supabase.cmd projects list -o json` reports `INACTIVE`. The owner resumes it with **Resume project** in the Supabase dashboard; it took a few minutes. Retry from `/ledger`, not from the failed tab: the browser can keep the old DNS error for a while. No keep-alive job exists yet.
+- Avoid: check the status before debugging auth: `node_modules\.bin\supabase.cmd projects list -o json` reports `INACTIVE`. The owner resumes it with **Resume project** in the Supabase dashboard; it took a few minutes. Retry from `/ledger`, not from the failed tab: the browser can keep the old DNS error for a while. Since 2026-12-28 three daily Vercel crons call `/api/v1/keep-alive` (D-322); 503 there means the database was not reached.
 - Verify: 2026-12-25. Status went `INACTIVE` to `COMING_UP` to `ACTIVE_HEALTHY`, and `auth/v1/authorize?provider=google` answered 302 shortly after. HTTP still failed for a short while after `ACTIVE_HEALTHY`, so wait on the HTTP answer, not the status.
 
 ## Vision answers 403 `ACCESS_DENIED` "Permission denied on the service" though the key is set

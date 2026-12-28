@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-321**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-322**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -463,6 +463,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 —
  this file
 
+- **D-322** — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
 - **D-321** — An unimported Inbox file is kept 30 days, not 7
 - **D-320** — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
 - **D-319** — The twenty-fourth boundary moves D-302 … D-310, because the file had reached 97% of its budget
@@ -474,6 +475,15 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-322 — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
+
+- Date: 2026-12-28
+- Status: **Built and tested.** Whether it prevents a pause is only shown by a quiet week without one.
+- **Why.** The Free Plan project was found paused on 2026-12-25. Supabase pauses after 7 days of low activity and advises "a few user requests to the database each day" (its docs, read 2026-12-28).
+- **Decision.** `vercel.json` calls `GET /api/v1/keep-alive` at 01:00, 09:00 and 17:00 UTC (three entries, because the Hobby plan allows each cron once a day, at any minute of its hour). `touchDatabase` (`lib/server/keep-alive.ts`) selects from `ledger_owners` with the publishable key. `anon` holds no table grant, so PostgreSQL's refusal (`42501`) is the expected answer and proves the database ran; the route returns only `{ ok }`, and 503 when the database was not reached.
+- **Not done.** No `CRON_SECRET`: the route takes no input, returns no data, and does nothing the public publishable key does not allow. No migration for a dedicated function: a refused read already runs in the database. GitHub Actions was not used, because the app's own deployment already has the database address.
+- **If it still pauses.** Supabase emails about a week before a pause. Then add a function granted to `anon` that really reads, or more cron entries.
 
 ## D-321 — An unimported Inbox file is kept 30 days, not 7
 
