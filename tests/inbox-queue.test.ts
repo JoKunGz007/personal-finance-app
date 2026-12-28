@@ -54,9 +54,9 @@ describe("expiry", () => {
   const now = new Date("2026-10-08T12:00:00Z");
   const at = (iso: string | null) => ({ name: "n", created_at: iso });
 
-  it("expires what is more than seven days old and keeps the rest", () => {
-    const old = at("2026-10-01T11:59:59Z");
-    const edge = at("2026-10-01T12:00:00Z");
+  it("expires what is more than thirty days old and keeps the rest", () => {
+    const old = at("2026-09-08T11:59:59Z");
+    const edge = at("2026-09-08T12:00:00Z");
     const fresh = at("2026-10-07T12:00:00Z");
     expect(expiredObjects([old, edge, fresh], now)).toEqual([old]);
   });

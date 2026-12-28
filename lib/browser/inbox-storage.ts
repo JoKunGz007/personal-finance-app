@@ -89,7 +89,7 @@ export async function removeFromInbox(supabase: Client, uid: string, names: read
   return error || !data ? { ok: false, why: UNREACHABLE } : { ok: true, value: data.length };
 }
 
-/** Removes every file added more than seven days ago and says how many went. */
+/** Removes every file added more than `INBOX_KEEP_DAYS` ago and says how many went. */
 export async function removeExpired(supabase: Client, uid: string, now: Date): Promise<Outcome<number>> {
   const listed = await listWaiting(supabase, uid);
   if (!listed.ok) return listed;

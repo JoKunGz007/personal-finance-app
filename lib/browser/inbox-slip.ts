@@ -1,6 +1,6 @@
 import { browserSupabase } from "@/lib/browser/supabase";
 import { downloadFromInbox, ownerUid, removeFromInbox, type Outcome } from "@/lib/browser/inbox-storage";
-import { isInboxImageName } from "@/lib/inbox-queue";
+import { INBOX_KEEP_DAYS, isInboxImageName } from "@/lib/inbox-queue";
 
 /**
  * A queued slip opened on the Slips page (`/slips?inbox=<name>`, D-261): its bytes come from the
@@ -11,7 +11,7 @@ import { isInboxImageName } from "@/lib/inbox-queue";
 
 export const INBOX_SLIP_BAD_NAME = "That Inbox link is not a queued image's name.";
 export const INBOX_SLIP_GONE =
-  "This slip is no longer in the Inbox (it was removed, or is older than seven days), or the Inbox could not be reached.";
+  `This slip is no longer in the Inbox (it was removed, or is older than ${INBOX_KEEP_DAYS} days), or the Inbox could not be reached.`;
 export const INBOX_SLIP_REMOVED = "It was removed from the Inbox.";
 export const INBOX_SLIP_NOT_REMOVED = "The slip is saved, but it could not be removed from the Inbox; remove it there.";
 

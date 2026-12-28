@@ -148,7 +148,7 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - A screenshot receipt with a blank time is refused unless it carries two time candidates
 - A screenshot `MISMATCH` and a LINE MAN `NOT_AN_ORDER` each used to cover several different refusals
 - LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
-- Vision reads the LINE MAN back arrow as `>`, and the K PLUS icon as `K +`
+- Vision reads the LINE MAN back arrow as `>`, and a bank icon as `K +` or `38`
 - A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 ### Real data, masking and privacy

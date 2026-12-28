@@ -1,7 +1,7 @@
 /**
  * The Inbox's queue of dropped files, without the browser or the network (D-235).
  *
- * Files wait in the private `inbox` bucket until they are imported, and at most seven days. What
+ * Files wait in the private `inbox` bucket until they are imported, and at most `INBOX_KEEP_DAYS`. What
  * belongs here is every decision that needs no Storage call, so it is testable: what a picked file
  * is, whether it must be re-encoded first, where it is stored, and when it has expired. The
  * Storage calls themselves live in `lib/browser/inbox-storage.ts`.
@@ -13,8 +13,8 @@ export const INBOX_MAX_BYTES = 40 * 1024 * 1024;
 /** The name the queue gives a statement: a random uuid and `.pdf`. No slash or dot-dot can match. */
 export const INBOX_STATEMENT_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/u;
 
-/** A queued file is removed this many days after it was added if nothing imported it. */
-export const INBOX_KEEP_DAYS = 7;
+/** A queued file is removed this many days after it was added if nothing imported it (D-321). */
+export const INBOX_KEEP_DAYS = 30;
 
 export type InboxKind = "image" | "pdf";
 export type InboxExtension = "png" | "jpg" | "webp" | "pdf";

@@ -106,8 +106,8 @@ const HEADING = /^[<>]?\s*Order details\b/u;
 const CALL_RESTAURANT = /^(?:\S{1,2}\s+)?Call restaurant\b/u;
 const DELIVERY_FEE = /^(?:Delivery fee|Low\s*-\s*cost delivery)$/u;
 const PAYMENT_METHOD = /^Payment Method\s+([^\s(].*)$/u;
-// The K PLUS icon beside the method, which Vision reads as words.
-const KPLUS_ICON = /^K\s*\+\s*(?=K PLUS\b)/u;
+// The bank icon beside the method, which Vision reads as text: `K +` for K PLUS, `38` for SCB EASY.
+const BANK_ICON = /^(?:K\s*\+\s*(?=K PLUS\b)|\S{1,3}\s+(?=SCB EASY\b))/u;
 // A payment shared with the co-payment scheme: its own heading, or the scheme's name.
 const SHARED_PAYMENT = /เป๋าตัง|^วิธีการชำระ/u;
 // An amount at the end of a line: the baht sign, however Vision read it, then `n.nn`.
@@ -297,7 +297,7 @@ export function readLinemanOrder(pages: readonly LinemanPage[]): LinemanRead<Par
       return { ok: false, code: "MALFORMED_LINE", message: "An amount is printed below the Total, so what was charged is not certain." };
     }
     const method = after.map((line) => PAYMENT_METHOD.exec(line)).find((match) => match !== null);
-    if (method) charged = { amount: totalMinor, method: method[1]!.replace(KPLUS_ICON, "") };
+    if (method) charged = { amount: totalMinor, method: method[1]!.replace(BANK_ICON, "") };
   }
   if (!charged) return { ok: false, code: "NEEDS_MORE", message: "No payment line was found." };
 

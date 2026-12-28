@@ -12,7 +12,7 @@ import { formatDate } from "@/app/ledger-shared";
 import { encodeForReader } from "@/lib/browser/ocr-reader";
 import { browserSupabase } from "@/lib/browser/supabase";
 import { discardLineImage, lineBotStatus, moveLineImages, type StuckImage } from "@/lib/browser/line-inbox";
-import { addedLabel, kindOfObject, planFile, sizeLabel, type InboxPlan } from "@/lib/inbox-queue";
+import { addedLabel, INBOX_KEEP_DAYS, kindOfObject, planFile, sizeLabel, type InboxPlan } from "@/lib/inbox-queue";
 import { kindLabel, loadInboxView, saveInboxView, type InboxView } from "@/lib/inbox-view";
 import { useInboxPreviews } from "@/app/use-inbox-previews";
 import { postShopeeExport } from "@/lib/browser/capture-client";
@@ -80,7 +80,7 @@ async function toPng(file: File): Promise<Blob | null> {
  * "Add files": pick images and PDFs, which wait in the private inbox bucket until they are imported
  * (D-235). When the page opens and after each batch, the queue is drained: 7-Eleven receipts and LINE
  * MAN orders are imported and leave the queue, and anything else waits with a reason. Files older
- * than seven days are removed when the page opens.
+ * than `INBOX_KEEP_DAYS` are removed when the page opens.
  */
 export function InboxFiles() {
   const [supabase] = useState(browserSupabase);
@@ -172,7 +172,7 @@ export function InboxFiles() {
     }
   }, [supabase, refresh]);
 
-  // On open: remove what has waited more than seven days, say how many, list what is left, then drain it.
+  // On open: remove what has waited more than `INBOX_KEEP_DAYS`, say how many, list what is left, then drain it.
   useEffect(() => {
     void (async () => {
       if (!supabase || !claim()) return;
@@ -379,7 +379,7 @@ export function InboxFiles() {
       </div>
       <div className="slip-form">
         <p className="field-help">
-          Kept privately up to 7 days,{" "}
+          Kept privately up to {INBOX_KEEP_DAYS} days,{" "}
           <span className="note-tail">imported automatically.
             <LedgerNote label="What can be added">
               Pick screenshots, photos or PDFs. 7-Eleven receipts, LINE MAN orders, bank slips and statements
@@ -440,7 +440,7 @@ export function InboxFiles() {
         ) : null}
         {expired > 0 ? (
           <p className="field-help" role="status">
-            {expired} file{expired === 1 ? "" : "s"} removed after waiting more than 7 days.
+            {expired} file{expired === 1 ? "" : "s"} removed after waiting more than {INBOX_KEEP_DAYS} days.
           </p>
         ) : null}
         {lineLine ? <p className="field-help" role="status">{lineLine}</p> : null}

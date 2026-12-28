@@ -205,7 +205,7 @@ describe("readLinemanOrder: the December 2026 page", () => {
     expect(page(flipped(pinnedSecond())).shotAt).toBe(14 * 60 + 41);
   });
 
-  test("the K PLUS icon read as words is not part of the payment method", () => {
+  test("a bank icon read as text is not part of the payment method", () => {
     const method = (printed: string) => {
       const tail = PINNED_TAIL.map((line) => line.startsWith("Payment Method") ? `Payment Method ${printed}` : line);
       const read = readLinemanOrder([page(pinnedFirst()), page(pinnedSecond(PINNED, tail))]);
@@ -215,6 +215,7 @@ describe("readLinemanOrder: the December 2026 page", () => {
     expect(method("K+ K PLUS")).toBe("K PLUS");
     expect(method("K PLUS")).toBe("K PLUS");
     expect(method("SCB EASY")).toBe("SCB EASY");
+    expect(method("38 SCB EASY")).toBe("SCB EASY");
   });
 
   test("a sentence that only mentions Order details is not an order page", () => {

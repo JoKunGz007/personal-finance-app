@@ -365,7 +365,7 @@ the top of `GOTCHAS.md`.
 
 ## Opening `/inbox` drains and captures, so it is no place to inspect the queue
 
-- Symptom: an agent opens `/inbox` to look at queued images and the queue empties: LINE images move, slips are captured, files older than 7 days are deleted.
+- Symptom: an agent opens `/inbox` to look at queued images and the queue empties: LINE images move, slips are captured, files older than 30 days are deleted.
 - Cause: `app/inbox-files.tsx` runs the whole drain on page load.
 - Avoid: measure on local copies with `scripts/measure-slip-words.ts`; the queue's images are only reachable with the owner's Supabase session, which the auto-mode classifier refuses the agent reading.
 - Verify: 2026-10-07 (D-256), by reading `app/inbox-files.tsx`.

@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-320**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-321**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -463,6 +463,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 —
  this file
 
+- **D-321** — An unimported Inbox file is kept 30 days, not 7
 - **D-320** — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
 - **D-319** — The twenty-fourth boundary moves D-302 … D-310, because the file had reached 97% of its budget
 - **D-311** — The Inbox shows per-account coverage, the last statement mail and the last mail Sync, from two append-only bookkeeping tables (migration 064)
@@ -473,6 +474,14 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-321 — An unimported Inbox file is kept 30 days, not 7
+
+- Date: 2026-12-28
+- Status: **Built and tested.** The owner agreed on 2026-12-28 that refused images should wait longer. Changes the 7-day limit of D-235.
+- **Decision.** `INBOX_KEEP_DAYS` (`lib/inbox-queue.ts`) is 30, and the page's wording reads the constant. It applies to every queued file, not only refused ones: anything still queued has not been imported, and one limit needs no stored refusal state. No migration: the browser applies the limit when `/inbox` opens.
+- **Why.** The five images diagnosed on 2026-12-05 expired before the reader was fixed, so the fix could not be checked against them. A fix often takes longer than a week.
+- **Cost.** Private images stay in the owner-only `inbox` bucket up to 23 days longer; Remove still deletes one at once. The comment in migration 042 still says 7 days and is left as applied. LINE redelivery markers keep their own 7 days. A recognised order or receipt page whose group is refused is not remembered, so each open of `/inbox` reads it with Vision again, now for up to 30 days, against the 800-a-month limit (D-316).
 
 ## D-320 — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
 

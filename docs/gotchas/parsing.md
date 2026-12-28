@@ -260,12 +260,12 @@ the top of `GOTCHAS.md`.
 - Avoid: fixed by D-320: pages that pin a time join only on the same pinned time, the restaurant ends at `Call restaurant`, and one `Payment Method` charges the total. A payment shared with เป๋าตัง is refused, because the page prints no split. Variants seen by eye on one page of 2026-12: `Low-cost delivery` instead of `Delivery fee`, dish prices in whole baht (`฿n`, no decimals) and a struck-through old price before the real one. `linemanLine` removes the space before `฿`, which sits in the Thai Unicode block, so a rule cannot require that space.
 - Verify: 2026-12-05 over 4 real pages for the layout; 2026-12-25 on real pages: 2 orders imported from the live Inbox, and on 2 more pages Vision printed the struck-through price as `$ old $ new`, which the reader handles.
 
-## Vision reads the LINE MAN back arrow as `>`, and the K PLUS icon as `K +`
+## Vision reads the LINE MAN back arrow as `>`, and a bank icon as `K +` or `38`
 
-- Symptom: a LINE MAN second page waits as "Not imported automatically yet." while its first page asks for "the screenshot showing the Food line and the Total"; or a stored order's payment method reads `K + K PLUS`.
+- Symptom: a LINE MAN second page waits as "Not imported automatically yet." while its first page asks for "the screenshot showing the Food line and the Total"; or a stored order's payment method reads `K + K PLUS` or `38 SCB EASY`.
 - Cause: the title line came back as `> Order details`, and `HEADING` in `lib/delivery-lineman.ts` accepted only `<`, so the page was `NOT_AN_ORDER`. Other pages of the same layout read `<` or no arrow. The icon beside the method was returned as words.
 - Avoid: `HEADING` takes `<` or `>`, and the icon's words are stripped from the method. When a page of a known layout is `NOT_AN_ORDER`, read Vision's title line first.
-- Verify: 2026-12-25, Vision's words for 2 real held pages; red-proved in `tests/delivery-lineman.test.ts`. One order stored before the fix keeps the old wording.
+- Verify: 2026-12-25, Vision's words for 2 real held pages; red-proved in `tests/delivery-lineman.test.ts`. The SCB EASY icon was seen as `38` on 2026-12-28. One stored order of each keeps the old wording.
 
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line
 

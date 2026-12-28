@@ -1,3 +1,4 @@
+import { INBOX_KEEP_DAYS } from "@/lib/inbox-queue";
 import Link from "next/link";
 import { LedgerNote } from "@/app/ledger-note";
 import { InboxBench } from "@/app/inbox-bench";
@@ -20,7 +21,7 @@ export default function InboxPage() {
               invoices, on the server, and checks for bank statements. Statements are not read here:
               they are locked PDFs, opened on this device on the Import page with your document
               password. Files you add below are kept privately only until they are imported, and at
-              most 7 days. Bank slips are read by their QR code and stored as money out, with the
+              most {INBOX_KEEP_DAYS} days. Bank slips are read by their QR code and stored as money out, with the
               payee and memo they print.
             </LedgerNote>
           </div>
