@@ -481,11 +481,11 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 ## D-324 — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
 
 - Date: 2026-12-28
-- Status: **Built and tested locally; not committed, not on hosted.** Reverses one clause of D-265 ("rows without a time keep exact-only matching"); the owner chose this on 2026-12-28.
+- Status: **Live 2026-12-28** (`35828d6`; migration 068 pushed to hosted, grants unchanged). Reverses one clause of D-265 ("rows without a time keep exact-only matching"); the owner chose this on 2026-12-28.
 - **Why.** D-323 made KBANK rows with a blank time readable, and two overlapping statements that word such a row differently stored it twice.
 - **Decision.** `private.existing_source_row` matches a blank-time row to a stored blank-time row with the same account, date, effective date, post balance and ordered components. A blank-time row never matches a timed one. Timed rows match as before, without the effective date. Claimed-once and oldest-first are unchanged. `confirm_import` and `count_existing_import_rows` call the function and are not redefined.
 - **Accepted risk.** Two real blank-time rows of one day with equal amount and balance need an offsetting row between them. In one statement they stay two rows; split across two statements with neither print holding both, the second would link to the first.
-- **Not changed.** Rows already stored twice stay; mark the copy with the ledger's button (D-290).
+- **Not changed.** Rows already stored twice stay; the one hosted copy was marked with the ledger's button (D-290) on 2026-12-28.
 - **Known gaps (review, not fixed).** The exact-fingerprint step ignores the claimed list: if an earlier row of a statement links to a stored row by identity and a later row is that stored row's exact print, the confirm errors on `unique (batch_id, transaction_id)` in `import_batch_rows` (nothing is lost), while the pre-count counts the stored row twice. A re-print whose effective date differs, or that prints the time instead, is still stored as a second row.
 - **Review.** `finance-reviewer`: ship, no blocking finding.
 - **Evidence.** pgTAP `037_import_link_precount.sql` 29 cases, 6 failing on the old rule; all pgTAP 43 files, 1,109 passed. The end-to-end case that asserted the old rule now asserts the new one, and a timed-versus-blank case was added.

@@ -278,7 +278,7 @@ the top of `GOTCHAS.md`.
 
 - Symptom: Sync of two overlapping KBANK statements reports one more new row than is missing; the ledger holds two rows with the same date, amount and balance and no time.
 - Cause: the prints word the row differently, so the fingerprints differ, and the identity match behind it (D-265) runs only when the row has a source time (`private.existing_source_row`, migration 059, and the same rule in `confirm_import`). D-323 made such KBANK rows readable without extending that rule.
-- Avoid: before accepting a layout that leaves a field blank, check every rule that keys on that field, the import linking first. Fixed by migration 068 (D-324), which hosted does not have until it is pushed; a row already stored twice is marked as a duplicate (D-290).
+- Avoid: before accepting a layout that leaves a field blank, check every rule that keys on that field, the import linking first. Fixed by migration 068 (D-324, on hosted since 2026-12-28); a row already stored twice is marked as a duplicate (D-290).
 - Verify: 2026-12-28, hosted, counts only: 2 blank-time KBANK rows with 1 date, 1 effective date, 1 balance, 2 labels and 2 fingerprints.
 
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line

@@ -4,13 +4,14 @@ Last verified: 2026-12-28
 
 ## Current checkpoint
 
+**The twice-stored KBANK row is settled — 2026-12-28** (D-324, `35828d6`). Migration 068 is on hosted (export verified at sequence 1443 = last exported, dry run named only 068): a re-printed row with no time links to its stored copy. The later copy is marked as a duplicate in the live ledger (sequence 1444, so the newest export is one change behind); the first copy still counts. The new rule is proved by local tests; no overlapping statement has been imported on hosted since.
+
 **KBANK November is filled, with one row stored twice — 2026-12-28** (D-323, `5392519`, deployed, CI green). The second column is "time / effective date"; a row printing the effective date now imports with a blank time. The owner had Sync run: both held files imported, all 9 November rows are stored and the balance chain has no break from November on. **But the blank-time row is in both files with different wording, and it was stored twice** (November holds 10 rows): `confirm_import` links a re-printed row only when it has a time (`docs/gotchas/parsing.md`).
 
 **Next:**
-1. The blank-time linking rule is built and tested locally (D-324, migration `202612280068`), uncommitted. Left, each on the owner's word: commit and push; the owner exports, then verify `mutation_sequences`, dry-run and `db push`; mark the second stored copy (the later `created_at`) as a duplicate with the row's own button (D-290). Done when re-importing a differently worded print of such a row adds nothing.
-2. Remember a refused LINE MAN or 7-Eleven group per build, keyed to its exact pages, so held images stop costing a Vision call on every open. Done when a second open of the Inbox on the same build makes no Vision call for them.
-3. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
-4. Consider showing gaps between statements in Coverage. Done when the owner decides.
+1. Remember a refused LINE MAN or 7-Eleven group per build, keyed to its exact pages, so held images stop costing a Vision call on every open. Done when a second open of the Inbox on the same build makes no Vision call for them.
+2. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
+3. Consider showing gaps between statements in Coverage. Done when the owner decides.
 
 **Also done 2026-12-28:** the Inbox keeps files 30 days (D-321); the reader strips the SCB EASY icon (`38`); all three waiting LINE MAN orders imported (a byte-identical duplicate page was removed on the owner's word), and all five recent LINE MAN orders have a bank row of the same amount within 15 minutes. Three images still wait on purpose: 2 of a shared เป๋าตัง order, 1 receipt without `R#`. Vercel logs are read with the CLI (`docs/LOCAL_DEV.md`). Gate: Vitest 2,188 passed / 115 skipped, build; CI and deployment green on `36fc2ad`.
 
