@@ -149,6 +149,7 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - A screenshot `MISMATCH` and a LINE MAN `NOT_AN_ORDER` each used to cover several different refusals
 - LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
 - Vision reads the LINE MAN back arrow as `>`, and a bank icon as `K +` or `38`
+- A KBANK row can print two dates and no time, and one such row holds the whole statement
 - A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 ### Real data, masking and privacy
@@ -308,7 +309,7 @@ these section headings rather than a third raise. The owner chose the split.
 | Docker and the local Supabase projects | 15 | [`docs/gotchas/docker-supabase.md`](docs/gotchas/docker-supabase.md) |
 | Database, migrations and pgTAP | 21 | [`docs/gotchas/database.md`](docs/gotchas/database.md) |
 | Backup, restore and recovery | 11 | [`docs/gotchas/recovery.md`](docs/gotchas/recovery.md) |
-| Statement and slip parsing | 28 | [`docs/gotchas/parsing.md`](docs/gotchas/parsing.md) |
+| Statement and slip parsing | 29 | [`docs/gotchas/parsing.md`](docs/gotchas/parsing.md) |
 | Real data, masking and privacy | 8 | [`docs/gotchas/privacy.md`](docs/gotchas/privacy.md) |
 | Tests, Playwright and the gate | 36 | [`docs/gotchas/tests.md`](docs/gotchas/tests.md) |
 | App, auth, routing and accessibility | 45 | [`docs/gotchas/app.md`](docs/gotchas/app.md) |

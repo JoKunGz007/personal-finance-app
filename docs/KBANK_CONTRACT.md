@@ -59,6 +59,9 @@ details or channel column.
 Date and time are **two separate runs on the same line** — a third arrangement, after
 Krungthai's time-on-its-own-line and SCB's single combined run.
 
+Exception seen 2026-12-28, not read yet: a row can print **two dates in one run and no time**
+(`docs/gotchas/parsing.md`).
+
 The date separator is a **hyphen** (`dd-dd-dd`), not a slash. Any shared date probe must
 take the separator from the layout rather than assuming one.
 
