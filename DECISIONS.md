@@ -480,7 +480,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 ## D-323 — A KBANK row that prints an effective date in place of the time is read with a blank time
 
 - Date: 2026-12-28
-- Status: **Built and tested; not yet seen on a live Sync.**
+- Status: **Live 2026-12-28** (`5392519`): Sync imported both held files. It also stored the blank-time row twice, because the D-265 identity match needs a time; the owner chose to mark the copy and fix the rule (`PLAN.md` § Next).
 - **Why.** Two KBANK statements were refused because one row in each prints two dates and no time. The owner asked the agent to read the file. The heading of the second column is `เวลา/` over `วันที่มีผล` ("time / effective date"), so the column holds one or the other, and the first date is the row's date like every other row's.
 - **Decision.** The first date is `sourceDate`; the second is stored as `effectiveDate`; `sourceTime` is null. No time is invented. The row fingerprint does not include the effective date, and rows already stored keep their fingerprints.
 - **Refused still.** A row with neither a time nor an effective date, a row with both, and an effective date that is not a real calendar date.
