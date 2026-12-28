@@ -150,6 +150,7 @@ Record only repeatable, non-obvious traps. Each item states the symptom, cause, 
 - LINE MAN's December 2026 order page pins the time above the order number and prints no `Pay` line
 - Vision reads the LINE MAN back arrow as `>`, and a bank icon as `K +` or `38`
 - A KBANK row can print two dates and no time, and one such row held the whole statement
+- A bank row with no time is stored twice when two statements word it differently
 - A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 ### Real data, masking and privacy

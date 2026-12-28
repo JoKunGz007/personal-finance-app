@@ -4,10 +4,10 @@ Last verified: 2026-12-28
 
 ## Current checkpoint
 
-**The KBANK row with two dates is read — 2026-12-28** (D-323). The second column is "time / effective date"; such a row now imports with a blank time. The November file reads 9 rows on this machine and its totals agree. **KBANK 15–30 November is still missing until the next Sync after the deployment**: two files wait in the mailbox.
+**KBANK November is filled, with one row stored twice — 2026-12-28** (D-323, `5392519`, deployed, CI green). The second column is "time / effective date"; a row printing the effective date now imports with a blank time. The owner had Sync run: both held files imported, all 9 November rows are stored and the balance chain has no break from November on. **But the blank-time row is in both files with different wording, and it was stored twice** (November holds 10 rows): `confirm_import` links a re-printed row only when it has a time (`docs/gotchas/parsing.md`).
 
 **Next:**
-1. Sync on the deployed fix. Done when both KBANK files import, November holds 9 KBANK rows and the balance chain closes into December.
+1. Mark the second copy as a duplicate in the ledger (the owner's word first), then let the identity rule link a blank-time row on date, effective date, amount and balance (a migration: `private.existing_source_row` and `confirm_import`; `db push` needs a verified fresh export). Done when re-importing a differently worded print of such a row adds nothing.
 2. Remember a refused LINE MAN or 7-Eleven group per build, keyed to its exact pages, so held images stop costing a Vision call on every open. Done when a second open of the Inbox on the same build makes no Vision call for them.
 3. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
 4. Consider showing gaps between statements in Coverage. Done when the owner decides.

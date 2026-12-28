@@ -274,6 +274,13 @@ the top of `GOTCHAS.md`.
 - Avoid: fixed by D-323: the first date is the row's, the second its effective date, the time is blank. To diagnose any held mailbox statement without real values, post `mode: "read"` for the code and `mode: "dump"` for the masked layout to `/api/v1/imports/mailbox/statement` from the signed-in page; neither writes anything. The signed-in browser can download the locked PDF from `/api/v1/imports/mailbox/attachment?uid=…&part=…`; the owner types its password into `scripts/repassword-pdfs.py`.
 - Verify: 2026-12-28, the November file read through `readStatementPdf`: 9 rows, 1 with a blank time, cross-checked.
 
+## A bank row with no time is stored twice when two statements word it differently
+
+- Symptom: Sync of two overlapping KBANK statements reports one more new row than is missing; the ledger holds two rows with the same date, amount and balance and no time.
+- Cause: the prints word the row differently, so the fingerprints differ, and the identity match behind it (D-265) runs only when the row has a source time (`private.existing_source_row`, migration 059, and the same rule in `confirm_import`). D-323 made such KBANK rows readable without extending that rule.
+- Avoid: before accepting a layout that leaves a field blank, check every rule that keys on that field, the import linking first. **Not fixed yet**; mark the extra row as a duplicate (D-290).
+- Verify: 2026-12-28, hosted, counts only: 2 blank-time KBANK rows with 1 date, 1 effective date, 1 balance, 2 labels and 2 fingerprints.
+
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line
 
 - Symptom: a 7-Eleven screenshot whose bottom is in the image is refused with "The bottom of this receipt (the payment, TID# and R# lines) is not in the screenshots."
