@@ -481,6 +481,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 
 ## D-325 — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
 
+> Update 2026-12-29: not deployed → deployed (`a7734b7`); on the live Inbox a second open made no Vision call for the three held images.
+
 - Date: 2026-12-28
 - Status: **Built and tested; not deployed.**
 - **Why.** A page the reader understood but whose group was kept (an order shared with เป๋าตัง, a receipt without `R#`, a missing page) was sent to Vision on every open of the Inbox. Only page-level refusals were remembered.

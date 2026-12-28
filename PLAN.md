@@ -1,17 +1,18 @@
 # Private Ledger execution plan
 
-Last verified: 2026-12-28
+Last verified: 2026-12-29
 
 ## Current checkpoint
+
+**Held Inbox images no longer cost a Vision call on every open — 2026-12-29** (D-325, `a7734b7`, deployed). On the live Inbox in Chrome the first open on the new build made 3 `/api/v1/ocr/read` calls and remembered all three held images; the second made none and showed the same reasons. The memory is per device and per build, so another device, or a new deployment, reads them once more. Local gate: Vitest 2,208 passed / 116 skipped (Docker down), types, lint and docs clean; CI green on `a7734b7`.
 
 **The twice-stored KBANK row is settled — 2026-12-28** (D-324, `35828d6`). Migration 068 is on hosted (export verified at sequence 1443 = last exported, dry run named only 068): a re-printed row with no time links to its stored copy. The later copy is marked as a duplicate in the live ledger (sequence 1444, so the newest export is one change behind); the first copy still counts. The new rule is proved by local tests; no overlapping statement has been imported on hosted since.
 
 **KBANK November is filled, with one row stored twice — 2026-12-28** (D-323, `5392519`, deployed, CI green). The second column is "time / effective date"; a row printing the effective date now imports with a blank time. The owner had Sync run: both held files imported, all 9 November rows are stored and the balance chain has no break from November on. **But the blank-time row is in both files with different wording, and it was stored twice** (November holds 10 rows): `confirm_import` links a re-printed row only when it has a time (`docs/gotchas/parsing.md`).
 
 **Next:**
-1. Held LINE MAN and 7-Eleven groups are remembered per build (D-325), built and reviewed, not deployed. Done when a second open of the live Inbox on the same build makes no `/api/v1/ocr/read` call for them.
-2. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
-3. Consider showing gaps between statements in Coverage. Done when the owner decides.
+1. Confirm the keep-alive (D-322) over time: a scheduled run was seen on 2026-12-29 at 00:57 Bangkok (`vercel-cron`, 200). Done when Supabase stays up through a quiet week.
+2. Consider showing gaps between statements in Coverage. Done when the owner decides.
 
 **Also done 2026-12-28:** the Inbox keeps files 30 days (D-321); the reader strips the SCB EASY icon (`38`); all three waiting LINE MAN orders imported (a byte-identical duplicate page was removed on the owner's word), and all five recent LINE MAN orders have a bank row of the same amount within 15 minutes. Three images still wait on purpose: 2 of a shared เป๋าตัง order, 1 receipt without `R#`. Vercel logs are read with the CLI (`docs/LOCAL_DEV.md`). Gate: Vitest 2,188 passed / 115 skipped, build; CI and deployment green on `36fc2ad`.
 
