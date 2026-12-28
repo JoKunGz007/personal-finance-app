@@ -1,13 +1,14 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(29);
 
 -- Read-only pre-count of the rows confirm_import would link (migration 059, D-280 leftover).
 --
 -- public.count_existing_import_rows and confirm_import share one linking rule
 -- (private.existing_source_row): exact fingerprint, then identity facts (same date, time,
--- post balance and ordered components; a source time is required), each stored row claimed
--- once per statement. Every figure, name and reference here is invented.
+-- post balance and ordered components), each stored row claimed once per statement. A row
+-- with no source time matches only a stored row with none, on the effective date as well
+-- (migration 068, D-324). Every figure, name and reference here is invented.
 
 set local session_replication_role = replica;
 delete from public.import_batch_rows;
@@ -88,7 +89,26 @@ insert into fx values
   ('s4', jsonb_build_array(pg_temp.mkrow(1, '2026-03-04', '09:00:00', 'Transfer in', 'Single stored', '800000', '100000'))),
   ('twins', jsonb_build_array(
      pg_temp.mkrow(1, '2026-03-04', '09:00:00', 'Print B', 'Twin B', '800000', '100000'),
-     pg_temp.mkrow(2, '2026-03-04', '09:00:00', 'Print C', 'Twin C', '800000', '100000')));
+     pg_temp.mkrow(2, '2026-03-04', '09:00:00', 'Print C', 'Twin C', '800000', '100000'))),
+  ('s3_other_effective', jsonb_build_array(
+     pg_temp.mkrow(1, '2026-03-03', null, 'Thai print', 'No time wrapped', '700000', '100000')
+       || '{"effectiveDate":"2026-03-02"}'::jsonb)),
+  ('s3_other_date', jsonb_build_array(
+     pg_temp.mkrow(1, '2026-03-05', null, 'Thai print', 'No time wrapped', '700000', '100000')
+       || '{"effectiveDate":"2026-03-03"}'::jsonb)),
+  ('s3_other_balance', jsonb_build_array(pg_temp.mkrow(1, '2026-03-03', null, 'Thai print', 'No time wrapped', '700100', '100000'))),
+  ('s3_other_amount', jsonb_build_array(pg_temp.mkrow(1, '2026-03-03', null, 'Thai print', 'No time wrapped', '700000', '100100'))),
+  ('s3_timed', jsonb_build_array(pg_temp.mkrow(1, '2026-03-03', '08:00:00', 'Thai print', 'No time wrapped', '700000', '100000'))),
+  ('s4_blank', jsonb_build_array(pg_temp.mkrow(1, '2026-03-04', null, 'Thai print', 'Single stored', '800000', '100000'))),
+  -- Two real blank-time rows of one day with equal facts: in, out, in again.
+  ('blank_twins', jsonb_build_array(
+     pg_temp.mkrow(1, '2026-03-06', null, 'Print A', 'Twin A', '900000', '100000'),
+     jsonb_set(pg_temp.mkrow(2, '2026-03-06', null, 'Print O', 'Out', '800000', '-100000'), '{components,0,kind}', '"withdrawal"'),
+     pg_temp.mkrow(3, '2026-03-06', null, 'Print B', 'Twin B', '900000', '100000'))),
+  ('blank_twins_reprint', jsonb_build_array(
+     pg_temp.mkrow(1, '2026-03-06', null, 'Thai A', 'Twin A wrapped', '900000', '100000'),
+     jsonb_set(pg_temp.mkrow(2, '2026-03-06', null, 'Thai O', 'Out wrapped', '800000', '-100000'), '{components,0,kind}', '"withdrawal"'),
+     pg_temp.mkrow(3, '2026-03-06', null, 'Thai B', 'Twin B wrapped', '900000', '100000')));
 
 select is(pg_temp.precount((select rows from fx where name = 's1')), 0, 'a fresh statement pre-counts 0');
 
@@ -110,8 +130,18 @@ select lives_ok(
   $$select pg_temp.confirm37(repeat('3', 64), 'bbbbbbbb-0000-4000-8000-000000000373', '600000', '700000', (select rows from fx where name = 's3'))$$,
   'a statement row without a source time confirms'
 );
-select is(pg_temp.precount((select rows from fx where name = 's3_reprint')), 0,
-  'a re-print without a source time does not count');
+select is(pg_temp.precount((select rows from fx where name = 's3_reprint')), 1,
+  'a re-print without a source time counts by its date, effective date, balance and amount');
+select is(pg_temp.precount((select rows from fx where name = 's3_other_effective')), 0,
+  'a blank-time row with another effective date is a new row');
+select is(pg_temp.precount((select rows from fx where name = 's3_other_date')), 0,
+  'a blank-time row with another date is a new row');
+select is(pg_temp.precount((select rows from fx where name = 's3_other_balance')), 0,
+  'a blank-time row with another balance is a new row');
+select is(pg_temp.precount((select rows from fx where name = 's3_other_amount')), 0,
+  'a blank-time row with another amount is a new row');
+select is(pg_temp.precount((select rows from fx where name = 's3_timed')), 0,
+  'a row with a time does not match a stored row without one');
 select is(pg_temp.precount((select rows from fx where name = 's3')), 1,
   'the exact row without a source time still counts by fingerprint');
 
@@ -121,6 +151,8 @@ select lives_ok(
 );
 select is(pg_temp.precount((select rows from fx where name = 'twins')), 1,
   'two rows with equal identity facts claim one stored row once');
+select is(pg_temp.precount((select rows from fx where name = 's4_blank')), 0,
+  'a row without a time does not match a stored row with one');
 
 select throws_ok(
   $$select public.count_existing_import_rows('cccccccc-0000-4000-8000-000000000037',
@@ -167,6 +199,24 @@ select is(
   2, 'confirm_import marks both re-printed rows as linked_existing'
 );
 select is((select count(*)::int from public.source_transactions), 4, 'the re-print inserted no second copy of a stored row');
+
+-- Blank-time rows: the re-print links, and two real rows of one day stay two.
+truncate fx_batch;
+insert into fx_batch
+select pg_temp.confirm37(repeat('5', 64), 'bbbbbbbb-0000-4000-8000-000000000375', '600000', '700000', (select rows from fx where name = 's3_reprint'));
+select is(
+  (select detail->>'identity_links' from public.audit_events
+    where event_type = 'import.confirmed' and entity_id = (select id from fx_batch)),
+  '1', 'confirm_import records the blank-time identity link'
+);
+select is((select count(*)::int from public.source_transactions), 4, 'the blank-time re-print inserted no second copy');
+select pg_temp.confirm37(repeat('6', 64), 'bbbbbbbb-0000-4000-8000-000000000376', '800000', '900000', (select rows from fx where name = 'blank_twins'));
+select is((select count(*)::int from public.source_transactions), 7,
+  'two real blank-time rows of one day with equal facts are both stored');
+select is(pg_temp.precount((select rows from fx where name = 'blank_twins_reprint')), 3,
+  'their re-print links each to its own stored row');
+select pg_temp.confirm37(repeat('8', 64), 'bbbbbbbb-0000-4000-8000-000000000378', '800000', '900000', (select rows from fx where name = 'blank_twins_reprint'));
+select is((select count(*)::int from public.source_transactions), 7, 'and confirming it adds nothing');
 
 select * from finish();
 rollback;

@@ -229,10 +229,17 @@ describe.skipIf(!reachable)("authenticated import confirmation", () => {
     expect(countIdentityTransactions("2026-03-02")).toBe("2");
   }, 60_000);
 
-  it("never identity-matches a row without a source time", async () => {
+  // D-324 reversed the earlier rule, which stored such a re-print a second time.
+  it("links a re-printed row that has no source time", async () => {
     await submitIdentityStatement({ date: "2026-03-03", time: null, label: "Transfer out", description: "To account 123", post: 500000 }, "5");
     await submitIdentityStatement({ date: "2026-03-03", time: null, label: "Thai print", description: "To account 123 wrapped", post: 500000 }, "6");
-    expect(countIdentityTransactions("2026-03-03")).toBe("2");
+    expect(countIdentityTransactions("2026-03-03")).toBe("1");
+  }, 60_000);
+
+  it("keeps a blank-time row and a timed row apart", async () => {
+    await submitIdentityStatement({ date: "2026-03-04", time: "10:15", label: "Transfer out", description: "To account 123", post: 500000 }, "7");
+    await submitIdentityStatement({ date: "2026-03-04", time: null, label: "Thai print", description: "To account 123 wrapped", post: 500000 }, "8");
+    expect(countIdentityTransactions("2026-03-04")).toBe("2");
   }, 60_000);
 
   it("refuses the same request without MFA", async () => {

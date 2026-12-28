@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-323**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-324**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -464,6 +464,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
  this file
 
 - **D-323** — A KBANK row that prints an effective date in place of the time is read with a blank time
+- **D-324** — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
 - **D-322** — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
 - **D-321** — An unimported Inbox file is kept 30 days, not 7
 - **D-320** — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
@@ -476,6 +477,18 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-324 — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
+
+- Date: 2026-12-28
+- Status: **Built and tested locally; not committed, not on hosted.** Reverses one clause of D-265 ("rows without a time keep exact-only matching"); the owner chose this on 2026-12-28.
+- **Why.** D-323 made KBANK rows with a blank time readable, and two overlapping statements that word such a row differently stored it twice.
+- **Decision.** `private.existing_source_row` matches a blank-time row to a stored blank-time row with the same account, date, effective date, post balance and ordered components. A blank-time row never matches a timed one. Timed rows match as before, without the effective date. Claimed-once and oldest-first are unchanged. `confirm_import` and `count_existing_import_rows` call the function and are not redefined.
+- **Accepted risk.** Two real blank-time rows of one day with equal amount and balance need an offsetting row between them. In one statement they stay two rows; split across two statements with neither print holding both, the second would link to the first.
+- **Not changed.** Rows already stored twice stay; mark the copy with the ledger's button (D-290).
+- **Known gaps (review, not fixed).** The exact-fingerprint step ignores the claimed list: if an earlier row of a statement links to a stored row by identity and a later row is that stored row's exact print, the confirm errors on `unique (batch_id, transaction_id)` in `import_batch_rows` (nothing is lost), while the pre-count counts the stored row twice. A re-print whose effective date differs, or that prints the time instead, is still stored as a second row.
+- **Review.** `finance-reviewer`: ship, no blocking finding.
+- **Evidence.** pgTAP `037_import_link_precount.sql` 29 cases, 6 failing on the old rule; all pgTAP 43 files, 1,109 passed. The end-to-end case that asserted the old rule now asserts the new one, and a timed-versus-blank case was added.
 
 ## D-323 — A KBANK row that prints an effective date in place of the time is read with a blank time
 
