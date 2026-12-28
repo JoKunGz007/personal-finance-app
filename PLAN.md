@@ -4,7 +4,7 @@ Last verified: 2026-12-29
 
 ## Current checkpoint
 
-**Statement gaps in Coverage — 2026-12-29** (D-326, migration 069). Built, reviewed and committed; **not on hosted and not deployed**. Coverage warns when two stored statements' balances do not join and notes days no statement covers when they do. On the real ledger it would show no warning and one note. The owner exported a backup on 2026-12-29: hosted sequence and last export are both 1444.
+**Statement gaps in Coverage are live — 2026-12-29** (D-326, migration 069 on hosted, `5d55daf` deployed, CI green). Coverage warns when two stored statements' balances do not join and notes days no statement covers when they do. Before the push the hosted sequence and the last export were both 1444, and the dry run named only 069. On the live Inbox, Coverage shows one muted KBANK note and no warning, in Chrome at desktop width and in the browser pane at 375 px (no overflow); the coverage read took 0.6 s. The warning itself has not been seen on real data, because every stored join matches.
 
 **Held Inbox images no longer cost a Vision call on every open — 2026-12-29** (D-325, `a7734b7`, deployed). On the live Inbox in Chrome the first open on the new build made 3 `/api/v1/ocr/read` calls and remembered all three held images; the second made none and showed the same reasons. The memory is per device and per build, so another device, or a new deployment, reads them once more. Local gate: Vitest 2,208 passed / 116 skipped (Docker down), types, lint and docs clean; CI green on `a7734b7`.
 
@@ -14,7 +14,6 @@ Last verified: 2026-12-29
 
 **Next:**
 1. Confirm the keep-alive (D-322) over time: a scheduled run was seen on 2026-12-29 at 00:57 Bangkok (`vercel-cron`, 200). Done when Supabase stays up through a quiet week.
-2. Put statement gaps live (D-326), in this order: re-check hosted `mutation_sequences` (sequence still equals last exported, else a new export); `supabase db push` (069 only); push `main`. Done when the live Coverage section shows the one KBANK note and no warning.
 
 **Also done 2026-12-28:** the Inbox keeps files 30 days (D-321); the reader strips the SCB EASY icon (`38`); all three waiting LINE MAN orders imported (a byte-identical duplicate page was removed on the owner's word), and all five recent LINE MAN orders have a bank row of the same amount within 15 minutes. Three images still wait on purpose: 2 of a shared เป๋าตัง order, 1 receipt without `R#`. Vercel logs are read with the CLI (`docs/LOCAL_DEV.md`). Gate: Vitest 2,188 passed / 115 skipped, build; CI and deployment green on `36fc2ad`.
 

@@ -482,6 +482,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 
 ## D-326 — Coverage warns when two stored statements' balances do not join, and only notes days no statement covers when they do (migration 069)
 
+> Update 2026-12-29: not on hosted, not deployed → both done (migration 069 on hosted, then `5d55daf` deployed); live Coverage shows the one KBANK note and no warning, at desktop and phone width.
+
 - Date: 2026-12-29
 - Status: **Built and tested; migration 069 not on hosted, app not deployed.** The owner asked for gaps in Coverage and asked what happens when a gap truly held no transaction.
 - **Rule.** `list_statement_gaps()` compares each confirmed statement's opening balance with the newest balance an earlier-starting statement of the account gives before it starts (if several have that day, one match is enough). Different: `missing`, from the last known day to the next start, a warning that flags the account and names the range to request. Same, with days in no statement's period: `unchanged`, a muted note and no flag.
