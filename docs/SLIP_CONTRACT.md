@@ -1,11 +1,13 @@
 # Slip layout contract
 
+Status: current, checked 2026-12-29
+
 Last measured: 2026-08-10, against the 23 real slips in the gitignored `receipts_sample/`. The
 2026-08-10 pass read four of them by eye under a fresh grant, to settle the month vocabulary;
 2026-08-01 established everything above it and 2026-08-05 added the OCR measurement.
 
-What a Thai bank transfer slip prints, and where — the sizing `PLAN.md` task 21 was blocked
-on. Companion to the three statement contracts; same rule as those, and same rule as
+What a Thai bank transfer slip prints, and where — the sizing `PLAN.md` task 21 (finished; in
+`docs/archive/PLAN-2026-10-17.md`) was blocked on. Companion to the three statement contracts; same rule as those, and same rule as
 `lib/masked-diagnostics.ts`: **label wordings are format knowledge and are recorded here;
 amounts, names, account suffixes, references, dates and counterparties are values and are
 not.** Nothing in this file came from a fixture, and nothing in it may become one.
@@ -13,7 +15,8 @@ not.** Nothing in this file came from a fixture, and nothing in it may become on
 The QR half of the contract is already settled and lives elsewhere: `lib/slip-qr.ts` for the
 EMVCo TLV grammar and its CRC, D-053 for the sizing, D-059 for the date carried inside the
 reference. This file is about the **printed** half, which is the only source for the amount,
-the time, and the counterparty.
+the time, and the counterparty. Since D-258 it is also the source of identity for a Krungthai or SCB
+slip whose QR cannot be read (`lib/slip-printed.ts`).
 
 ## The finding that decides the design
 
@@ -143,6 +146,9 @@ slip** is Buddhist and always does. The two sources disagree by 543 years on the
   are different problems: a QR decoder needs module size above a threshold, while a text
   recogniser needs glyph shapes close to what it was trained on, and interpolation adds no
   information while disturbing the shapes. **Do not reuse `lib/slip-scan.ts`'s ladder for OCR.**
+  **This held for tesseract only.** Under Vision an enlarged crop does help: a refused amount is read
+  again at 2×, then 3× (D-259), and so is a year the window refuses, because Vision can read
+  Krungthai's printed 6 as 5 (D-257).
 - ~~**The month tokens are unrecorded, and that blocks the printed date.**~~ **Measured
   2026-08-10** — see § The month vocabulary above. All three layouts print the abbreviated Thai
   form, so one table serves them all, and the finding that matters is that three of the twelve
@@ -183,5 +189,7 @@ slip** is Buddhist and always does. The two sources disagree by 543 years on the
   scale, `public/zxing_reader.wasm` is 1,065,866 bytes and is already loaded on demand (D-057).
   `PLAN.md`'s longstanding "roughly 10–15 MB" estimate was too high for Thai-only and about
   right for both languages.
-- **Counterparty extraction is not sized.** The name lines are structurally clear, but a
-  counterparty is free text in two scripts and is the field least suited to a whitelist.
+- **Payee and memo are read since D-252** (`proposeSlipText`, `lib/slip-ocr.ts`; D-253 and D-256 fixed
+  the layouts). Labels: `ไปยัง` for the payee, `บันทึกช่วยจำ` for the memo, and on SCB
+  `ข้อมูลเพิ่มเติมจากผู้ให้บริการ` with its value on the next line. They stay free text the owner can
+  correct.

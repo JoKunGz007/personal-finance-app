@@ -215,7 +215,7 @@ the top of `GOTCHAS.md`.
 
 - Symptom: two ledger rows in one account with the same date, minute, amount and post balance, from two statements whose periods overlap. Both count in Statistics.
 - Cause: `rowFingerprint` (`lib/canonical.ts`) hashes the printed label, description and branch. KBank prints one row differently in its English and Thai statements (D-238), and wraps Details differently from one statement to the next, so a re-print hashes new and the old `on conflict do nothing` inserted it.
-- Avoid: never treat an exact-fingerprint match as the only test of "already stored". `confirm_import` (migration 054, D-265) also links on identity facts — account, date, a non-empty time, post balance, ordered components — claimed once per batch. Any new "is this row stored?" check (the Inbox pre-count still is not) must use the same facts.
+- Avoid: never treat an exact-fingerprint match as the only test of "already stored". `confirm_import` (migration 054, D-265) also links on identity facts — account, date, a non-empty time, post balance, ordered components — claimed once per batch; since migration 068 (D-324) a row with a blank time links too, on its effective date. The Inbox pre-count shares the function (`private.existing_source_row`, migration 059). Any new "is this row stored?" check must use it.
 - Verify: 2026-10-11. A hosted scan for same account, date, time, amount and post balance found 4 pairs, each from overlapping imports; `tests/import-confirm-e2e.test.ts` links a re-worded row and fails without 054.
 
 ## KBank-style `Direct Debit … SHOPEEPAY` rows are ordinary ShopeePay bank debits, not SPayLater repayments

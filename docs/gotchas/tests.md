@@ -35,6 +35,8 @@ the top of `GOTCHAS.md`.
 
 ## The default config runs the owner suite twice at once, so its two copies wipe each other's fixtures
 
+> Update 2026-12-29: the local, uncommitted `playwright.config.ts` now has `testIgnore: /owner-.*\.spec\.ts/u`, so it no longer collects the owner specs. The committed copy still has no `testIgnore`.
+
 - Symptom: `owner-session.spec.ts` fails against `playwright.config.ts` with rows missing, an account absent, or a count short — and the same spec passes against `playwright.owner.config.ts`. The failures move between runs and between tests, so each one reads as a different defect.
 - Cause: `playwright.config.ts` sets `fullyParallel: true` with **two projects** (`desktop`, `mobile`) and **no `testIgnore`**, so that spec is collected under both and the two copies run concurrently against one database. Its `beforeEach` deletes the *shared seeded owner's* ledger tables — it is not scoped to a project, a worker or a test — so each copy's cleanup destroys the other's fixtures mid-test. `playwright.owner.config.ts` sets `fullyParallel: false` and a single project for exactly this reason.
 - **This was masked until 2026-08-10 and is newly reachable.** The committed copy of this config runs `pnpm dev`, which never hydrates under the strict CSP, so those tests could not really execute and the collision never showed. The deliberately uncommitted working copy runs `pnpm build && pnpm start`, which makes them execute — so the trap is **live on this machine and dormant in a fresh clone**, the reverse of the `reuseExistingServer` entry above.
@@ -42,6 +44,8 @@ the top of `GOTCHAS.md`.
 - Verify: `playwright.config.ts` has `fullyParallel: true`, two entries under `projects`, and no `testIgnore` key; `playwright.owner.config.ts` has `fullyParallel: false` and one project. Dated 2026-08-10, read from both files rather than from a failing run — the collision is structural and was found by reading, not reproduced.
 
 ## The default config gives `prebuild` and a full `next build` the 60-second webServer default
+
+> Update 2026-12-29: the local, uncommitted config now sets `timeout: 180_000`, and `prebuild` copies only the ZXing reader (tesseract was removed, D-129).
 
 - Symptom: a browser run against `playwright.config.ts` dies with a Playwright webServer timeout before any test starts, on a checkout where nothing is wrong. Most often on a fresh clone, after `.next/cache` is cleared, or on the first run after a dependency change.
 - Cause: that config sets no `webServer.timeout`, so Playwright's 60-second default has to cover the whole `pnpm build && pnpm start` command — including `prebuild`, which copies the ZXing reader and the four tesseract assets, and then a full Next production build. A warm build fits comfortably; a cold one need not, and the failure names the web server rather than the build that actually ran long.
@@ -82,7 +86,7 @@ the top of `GOTCHAS.md`.
 
 - Symptom: a new browser spec fails under a config it was never meant for, four times over — once per project — with `SyntaxError: Unexpected token 'N', "Not Found" is not valid JSON`. That is a 404 body being parsed as the JSON the test expected, and it names neither the route nor the config.
 - Cause: `playwright.isolated.config.ts` carried `testIgnore: /owner-session\.spec\.ts/u`, which reads as a rule about owner-signed-in specs and is actually one file name. It builds with `NEXT_PUBLIC_ALLOW_DEV_OWNER_SESSION: "0"`, so the development sign-in route correctly answers 404 — the guard working — and any spec needing a session fails on the response body rather than on the guard. The same shape applies to `playwright.owner.config.ts`'s `testMatch`, which had to grow too.
-- Avoid: when adding an owner-signed-in spec, change **both** patterns in the same edit — `testMatch` in the owner config to collect it, `testIgnore` in the isolated config to skip it. Both now read `/owner-(session|access)\.spec\.ts/u`.
+- Avoid: when adding an owner-signed-in spec, change **both** patterns in the same edit — `testMatch` in the owner config to collect it, `testIgnore` in the isolated config to skip it. Both now read `/owner-.*\.spec\.ts/u`, so a new `owner-*.spec.ts` needs no edit.
 - Verify: the isolated config reports 18 passed with no owner spec collected; the owner config reports 25 and lists both files. Dated 2026-08-10.
 
 ## A unit suite that feeds the layout reader fixtures proves nothing about reading a PDF
@@ -144,6 +148,8 @@ the top of `GOTCHAS.md`.
 - **Do not grep the bare port. That check was valid until 2026-07-28 and is not any more:** `containerFor` in `app/api/v1/dev/session/route.ts` embeds `54321`, `54331` and `54341` as a lookup table so its remedy message can name the right container, so every build now contains all three numbers regardless of what it targets. A bare-port grep on a correctly aimed build reads as ambiguous and invites exactly the wrong conclusion.
 
 ## Two of the three Playwright configs pin their Supabase target in git; the third's pin is uncommitted
+
+> Update 2026-12-29: there are four configs now; `playwright.smoke.config.ts` (D-318) pins its target in git too. The default config's pin is still uncommitted.
 
 - Symptom: after `.env.local` was pointed at the live ledger (D-048), a browser suite builds and runs against **real financial records**. Nothing announces it, because the app behaves identically.
 - Cause: `NEXT_PUBLIC_*` are inlined at build time, so a config that runs `pnpm build` with no `webServer.env` inherits whatever `.env.local` names. **Originally only `playwright.owner.config.ts` pinned** — its comment claimed pinning "removes the one path by which a configuration change could aim the suite at real data", true of that config alone and worth reading as scoped rather than general.

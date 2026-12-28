@@ -1,5 +1,7 @@
 # Food delivery order contract
 
+Status: current, checked 2026-12-29
+
 Last measured: 2026-09-23, against the owner's real GrabFood and LINE MAN orders in the gitignored
 `receipts_sample/food_delivery/` and two Grab e-receipt emails read in the owner's signed-in
 mailbox, under an explicit owner request to look at them. Read in the session only.
@@ -10,7 +12,7 @@ format knowledge and are recorded here; dish names, amounts, booking and order n
 digits, promo codes, restaurant names, names, phone numbers and addresses are values and are
 not.** Nothing in this file came from a fixture, and nothing in it may become one.
 
-This file is format knowledge only. The design that consumes it is `PLAN.md` task 58.
+This file is format knowledge only. The design that consumes it is `PLAN.md` task 58 (finished; in `docs/archive/PLAN-2026-10-17.md`).
 
 ## The finding that decides the design
 
@@ -21,6 +23,7 @@ This file is format knowledge only. The design that consumes it is `PLAN.md` tas
 government co-payment scheme (Thais Help Thais, 60/40, settled through เป๋าตัง) prints the
 **whole food price as a discount** and a total of ฿0. The owner's own share appears on neither
 the email nor the screenshot, and no card is charged, though the email still names the card.
+(The app works the owner's cost out separately: D-224, `lib/delivery-cost.ts`.)
 So a ฿0 total must be read as "paid outside the platform", never as a free meal, and must never
 be matched to a card row.
 
@@ -48,7 +51,9 @@ missing screenshot, would attach a total to the wrong order.
 
 **Rides come from the same sender in a different template**: subject "Your Grab E-Receipt", body
 headed "E-Receipt/Abbreviated Tax Invoice" with the ride type ("Standard Bike", "Saver Bike").
-Read since D-222; the layout is below. The same mailbox also carries "Sorry your order was cancelled" and GrabCoins
+Read since D-222; the layout is below. Dine Out, GrabMart, GrabExpress and late-delivery mails are
+read too and stored as orders with a `service` (D-247, `classifyGrabReceipt` in `lib/delivery-grab.ts`);
+their layouts are not written up here. The same mailbox also carries "Sorry your order was cancelled" and GrabCoins
 promotions, which are not receipts.
 
 ## LINE MAN: two forms, and no email
@@ -65,8 +70,8 @@ short receipt is issued, delivered through the **LINE MAN Notice** account in LI
 | Owner's name, address, phone | name and address | name, phone, both addresses, note to rider |
 
 **The order page is the form this app reads**, because the owner wants the dishes. It prints
-everything the Notice does and more. It is read through Google Cloud Vision, so it stops when the
-Vision trial ends (2026-11-15) unless the owner upgrades.
+everything the Notice does and more. It is read through Google Cloud Vision, on a paid account since
+2026-11-18 and limited by the app to 800 reads a month (D-316).
 
 Its second screenshot has no order number and no date, so the join is made safe by rules rather
 than by a key: the screenshots of one order are picked together, the first must show the order
@@ -96,7 +101,7 @@ Measured over all 114 real food receipts in the four backfill bundles by `script
 Measured over the 100 paid orders against the hosted ledger, counts and lags only (D-220). Applied by `lib/delivery-match.ts` over `public.delivery_ledger_candidates()` (migration 033).
 
 - **The card row comes before the e-receipt**, because the email is sent after delivery: 89 rows 0–35 minutes before, one at 100, none after. The window is 120 minutes before the send time, the owner's choice.
-- **Every matched row's bank description names `GRAB`**, so the automatic rule requires it; a manual link does not.
+- **Every matched row's bank description names `GRAB`**, so the automatic rule requires it; a manual link does not. Since D-229 an unnamed KBANK card spend qualifies too. Dine Out and GrabExpress have their own windows (`lib/delivery-match.ts`, D-247).
 - The amount is the email's printed total, negated, to the minor unit, including on the `unprinted` order.
 - An order with no row is normal: one paid with another card, or one older than the first imported statement.
 - Grab ride payments are `GRAB` rows too. Orders and rides are proposed together, so a row both want is ambiguous, and the database never links one row to both (D-222).
@@ -120,7 +125,7 @@ Measured over the 276 stored rides against the hosted ledger, counts and lags on
 
 - **Grab charges at booking.** Of 183 rides with a `GRAB` row of the exact total within three days, 176 landed 1–15 minutes before pickup, 2 at 16–30 before, 2 within 15 after, and 2 over two hours before (booked ahead). The window is 30 minutes before pickup to 15 after, the owner's choice.
 - Inside that window no ride had two rows, no row was wanted by two rides, and none fell in an order's window.
-- Of the 93 rides with no row, 53 predate the first SCB statement; the rest were most likely paid with another card.
+- Of the 93 rides with no row, 53 predate the first SCB statement. The other 40 were first put down to another card; measured again on 2026-09-25 (43 rides inside statement coverage), 34 were charged twice, 6 were overcharged and refunded, and 3 were an unnamed KBANK card row. A ride no single row paid now matches **two** rows when exactly one pair fits: a second charge up to 60 minutes after pickup, or a `POS REFUND` within 7 days (D-229, migration 039).
 
 ## The LINE MAN order page's layout, measured 2026-09-24
 
@@ -129,9 +134,9 @@ Measured over 7 real orders, 2 screenshots each, read once through the app's own
 - **Screenshot 1**: `Order No. LMF-YYMMDD-N…`, then the restaurant (one or two lines, sometimes ending `>` or `(...`), then the **order time** as `12 SEP 26 21:00`. The order number's date must equal the printed date. Then the status, the tip box, the owner's name, phone, both addresses and the note to the rider — **never read** — then `Menu`, sometimes a dish cut off at the screen's edge, and `Reorder`.
 - **Screenshot 2** opens part-way through the owner's block, then `Menu`, then the dishes: `[qty] name ฿ price` (the quantity `1` is sometimes dropped by OCR), then priceless option lines. Then `Food`, `Delivery fee`, each discount as `name - ฿ n`, one `Pay … with …` line, `Total`, and the payment method.
 - **Vision's quirks**: the baht sign reads `$`, `฿` or `B`; `Total` can carry a stray glyph (`Total ? $ 203.00`); Thai words come back spaced apart. The title's back arrow reads `<`, `>` or nothing; the K PLUS icon can read as `K +` before the method and is dropped.
-- **The join**: a later screenshot must repeat one of the two lines above `Menu`, and any complete priced dish the earlier one showed must reappear, priced the same. Two orders to the same address share those lines, so one order per pick and the owner's check are the safety.
+- **The join**: a later screenshot must repeat one of the two lines above `Menu`, and any complete priced dish the earlier one showed must reappear, priced the same. Two orders to the same address share those lines, so one order per pick and the owner's check were the safety; the Inbox tells such orders apart by the phone's status-bar clock (D-236).
 - **Split payment** (2 of 7): `Pay delivery fee with mobile banking ฿ n` or `… with LINE Pay`, under a larger total, with the food paid through เป๋าตัง. The `Pay …` amount is the order's charged amount, and the only part matched to the ledger.
-- **Matching**: the lag is read from the order time, on the charged amount (migration 036). Automatic matching is off until the stored orders are measured.
+- **Matching**: the lag is read from the order time, on the charged amount (migration 036). Automatic since 2026-09-25: the row names `LINE PAY` or `LINE MAN` and falls 5 minutes before to 30 after the order time (6 of 7 stored orders had exactly one row, 0–1 minutes after).
 
 ### The December 2026 page (D-320)
 

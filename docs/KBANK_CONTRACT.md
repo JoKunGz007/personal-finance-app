@@ -1,5 +1,7 @@
 # KBANK statement contract — `kbank-layout-v1`
 
+Status: current, checked 2026-12-29
+
 Derived on 2026-07-26 from masked structural dumps of two real statements, per DECISIONS
 D-035, and **corrected on 2026-07-26** after the first reading of this contract found it
 silent on the money columns (D-039).
@@ -7,8 +9,8 @@ silent on the money columns (D-039).
 **No coordinate from those dumps is recorded here** — the reader resolves x from the
 document at runtime, so fixture geometry stays invented (`docs/FIXTURE_POLICY.md`).
 
-Only two statements were available, against twelve for SCB, so treat "verified across
-months" as unproven here. What they do give is 89 transaction rows, every one matching
+Only two statements were available when this was derived, against twelve for SCB; later reads are in
+§ Not yet known. What the two gave is 89 transaction rows, every one matching
 the single row grammar below.
 
 ## A glossary is not a statement
@@ -188,14 +190,14 @@ per-direction totals agreed with all 55 rows. The row count is therefore confirm
 document's own arithmetic, not only by the reader agreeing with itself.
 
 The six-month range is also the first evidence about period length beyond the two dumps.
-It is not evidence about month-to-month stability, which remains untested.
+It is not evidence about month-to-month stability; § Not yet known has what was read since.
 
 ## Not yet known
 
 - Whether the summary block ever moves to the last page on a longer statement. The
   five-page SCB statement says nothing about this; the KBANK statement read was two pages.
 - Whether more than two continuation lines occur.
-- Month-to-month stability: still two statements plus one real read, all of the same
-  account. Not evidence.
+- Month-to-month stability is only partly shown. On 2026-12-28 the November file read in full, and 14
+  earlier KBANK and SCB copies still did (D-323; the KBANK share of the 14 was not recorded).
 - Whether a row can ever omit the channel or details column. Neither dump has one, so
   the reader treats both as optional rather than assuming they are always printed.

@@ -1,5 +1,7 @@
 # SCB statement contract — `scb-layout-v1`
 
+Status: current, checked 2026-12-29
+
 Derived on 2026-07-26 from masked structural dumps of 12 real statements
 (`scb-01` … `scb-12`), per DECISIONS D-035, and **corrected on 2026-07-26** after the
 first reading of this contract found it wrong about the money columns (D-039).
@@ -8,6 +10,9 @@ first reading of this contract found it wrong about the money columns (D-039).
 the Krungthai reader, the SCB reader resolves every x position from the document at
 runtime, so the geometry in `tests/fixtures/` stays invented
 (`docs/FIXTURE_POLICY.md`).
+
+SCB also prints a second, one-line template: see § The plain template. The sections before it describe
+the first one.
 
 Verified identical across all 12 months: 361 transaction rows, every one of them
 matching the single row grammar below.
@@ -189,6 +194,5 @@ merged into the one above it.
 
 - Whether the brought-forward row is printed on the middle pages. Still open — the reader
   accepts a page without one, so reading a five-page statement does not decide it.
-- Whether a statement with no transactions prints the grid at all.
 - Whether amounts above ~1,000,000 keep the same alignment. Right-edge matching is
   insensitive to a value's width, which is part of why it was chosen over banding.

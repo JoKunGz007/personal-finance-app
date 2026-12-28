@@ -1,5 +1,7 @@
 # Design system
 
+Status: current, checked 2026-12-29
+
 Last rewritten 2026-08-26, and revised 2026-09-01 when the dark schemes landed. **Every token below
 was read out of `app/globals.css`, not remembered** — this file documented the cool-mist/navy palette
 for five days after the app stopped using it, and `pnpm check:docs --strict` could not see that
@@ -22,7 +24,7 @@ at night.
 
 ## Schemes
 
-**Four, since 2026-09-01, and this reverses D-137.** One light and three dark, selected by
+**Four schemes plus `system`, since 2026-09-01, and this reverses D-137.** One light and three dark, selected by
 `[data-theme]` on `<html>`, written server-side from a cookie so the first paint is already right.
 `lib/ui-theme.ts` is the only place that decides which exist.
 
@@ -46,7 +48,7 @@ Adding a fourth scheme costs one CSS block and one array entry.
 
 ## Tokens
 
-Names as they appear in `:root`, with their **light** values; each dark scheme redeclares all 26.
+Names as they appear in `:root`, with their **light** values; each dark scheme redeclares the ones that change (30 custom properties each). The table leaves out `--grab`, `--lineman` and `--brand-ink` (order chips) and `--scrim`.
 The owner chose the light palette on 2026-08-21 and the dark grounds on 2026-09-01.
 
 | Token | Value | Role |
@@ -117,7 +119,7 @@ Fontsource rather than requested from a CDN — `font-src 'self'` admits no exte
 
 Four OFL faces can replace the Latin half per device (`lib/ui-font.ts`): the book serif **Libron**
 (the default since 2026-10-07, D-248, vendored in `app/fonts/libron/`) and three pixel faces, **Press
-Start 2P**, **Pixelify Sans**, **Silkscreen**. `system` stays first in the picker as the way back.
+Start 2P**, **Pixelify Sans**, **Silkscreen**. `libron-figures` is Libron with book figures. `system` stays first in the picker as the way back.
 
 **Every switched stack keeps `IBM Plex Sans Thai` behind the pixel face and that is load-bearing.**
 All three are Latin-only. Thai reaches this app as *data* — a counterparty name off a statement, a
@@ -141,7 +143,7 @@ matched, why cash lives on the ledger page — is worth stating once and not wor
 goes behind the button. Copy warning about the thing you are one press from doing stays on screen and
 sits beside the control that does it.
 
-Each route opens with a **short title**, not a sentence: `Ledger`, `Import`, `Slips`, `Recovery`. The
+Each route opens with a **short title**, not a sentence: `Ledger`, `Inbox`, `Orders`, `Recovery`. The
 headline phrases they replaced read as advertising for the product rather than as the product.
 
 The disclosure is a `<button aria-expanded>` and never a hover tooltip — hover does not exist on the

@@ -64,6 +64,8 @@ means, and what a backfilled `Dated <date> from <sha>` clause does not, is expla
 
 ## The browser suite that covers the signed-in app is desktop-only, so phone width is unmeasured there
 
+> Update 2026-12-29: `tests/e2e/owner-phone-audit.spec.ts` now measures the signed-in routes at phone width under the owner config. The other owner specs are still desktop only.
+
 - Symptom: an accessibility or layout question about a phone gets answered from the CSS, because "the browser suite passes" feels like it covers it. It does not, for any surface behind a sign-in.
 - Cause: `playwright.isolated.config.ts` has both a `desktop` and a `mobile` project, but it **ignores both owner specs** — so its mobile project only ever sees the signed-out shell. `playwright.owner.config.ts`, which is the one that signs in and drives the ledger, slips and import, declares `projects: [{ name: "desktop" }]` and nothing else. The gap is invisible because the two configs are read separately and each looks complete.
 - Avoid: before answering anything about small-screen behaviour, check which config renders the surface and what projects it declares. For a one-off measurement, a throwaway config under `.runtime/` pointing `testDir` at itself is enough — but **set `webServer.cwd`**, because Playwright defaults it to the config file's own directory and `pnpm build` then runs inside `.runtime/` and fails on a module it cannot resolve.

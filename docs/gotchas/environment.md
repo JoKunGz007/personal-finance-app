@@ -121,6 +121,8 @@ the top of `GOTCHAS.md`.
 
 ## `pnpm add` fails with `ERR_PNPM_UNEXPECTED_STORE`, and the suggested fix is the expensive one
 
+> Update 2026-12-29: `node_modules/.modules.yaml` now records `D:\.pnpm-store\v11`, pnpm's default store, so the flag below may itself cause the mismatch. Compare it with `pnpm store path` first, and pass `--store-dir` only if they differ.
+
 - Symptom: any `pnpm add` refuses before resolving anything, reporting that `node_modules` was created with a different store and advising `pnpm install`.
 - Cause: `node_modules` is linked from a **project-local** `.pnpm-store\v11`, while pnpm now resolves its default store to the drive root — `D:\.pnpm-store\v11`. There is no `.npmrc` in the repo or the profile and `store-dir` is set nowhere, so nothing in the tree records the choice that produced the existing links; the discrepancy is between what the tree was built with and what a fresh pnpm computes today.
 - Avoid: pass `--store-dir ".pnpm-store"` on the command. It matches the existing links, adds the one package and touches nothing else. Do **not** follow the error's own advice: `pnpm install` re-links the entire tree against the new store, which is a large and unnecessary change to a working install for the sake of a single dependency — and this repo's install is deliberately offline and frozen. If the project-local store is ever meant to be permanent, record it in an `.npmrc` rather than passing the flag each time; that is a decision nobody has made.

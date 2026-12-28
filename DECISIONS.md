@@ -541,6 +541,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 
 ## D-321 — An unimported Inbox file is kept 30 days, not 7
 
+> Update 2026-12-29: "a refused group is not remembered" → a held group is now remembered per build (D-325).
+
 - Date: 2026-12-28
 - Status: **Built and tested.** The owner agreed on 2026-12-28 that refused images should wait longer. Changes the 7-day limit of D-235.
 - **Decision.** `INBOX_KEEP_DAYS` (`lib/inbox-queue.ts`) is 30, and the page's wording reads the constant. It applies to every queued file, not only refused ones: anything still queued has not been imported, and one limit needs no stored refusal state. No migration: the browser applies the limit when `/inbox` opens.
@@ -548,6 +550,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **Cost.** Private images stay in the owner-only `inbox` bucket up to 23 days longer; Remove still deletes one at once. The comment in migration 042 still says 7 days and is left as applied. LINE redelivery markers keep their own 7 days. A recognised order or receipt page whose group is refused is not remembered, so each open of `/inbox` reads it with Vision again, now for up to 30 days, against the 800-a-month limit (D-316).
 
 ## D-320 — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
+
+> Update 2026-12-25: not yet run on a real reading → run on real pages once Vision was restored; 2 LINE MAN orders imported that day (`docs/archive/PLAN-2026-12-29.md`).
 
 - Date: 2026-12-25
 - Status: **Built and tested on invented fixtures; not yet run on a real Vision reading of this page** (Vision answered 403 that day, `docs/gotchas/environment.md`). Settles the three Inbox decisions deferred since 2026-12-05. The agent chose under the owner's standing rule (design calls are the agent's) after the owner said to proceed without blocking; the owner had seen picks 2 and 3 and may reverse any of them.
@@ -565,6 +569,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **Where the argument ends.** D-302 … D-306 are the large-file leftovers and the intermittent-500 and Sync-failure logging; D-308 … D-310 are the mailbox layout, its login timing and the once-per-visit categoriser. D-311 starts per-account coverage, which D-312 and D-313 amend, so it stays with them. D-303 and D-305 are still watched from `PLAN.md` Open item 1. D-141 and D-158 stay again.
 
 ## D-318 — GitHub Actions CI on every push and pull request (lint, typecheck, local Supabase, pgTAP, Vitest, four Playwright smoke tests); merged via PR #1
+
+> Update 2026-12-22: actions on Node 20 majors → moved to majors that run on Node 24 (D-319 work, `693252f`).
 
 - Date: 2026-12-13
 - Status: **Merged** as `713ae84` (squash of PR #1, branch `ci-playwright`) on the owner's word, after both CI runs passed on GitHub. The agent pushed the branch and merged under the owner's grant this session.
@@ -625,6 +631,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 
 ## D-312 — Coverage warns per account (migration 065), and past statement mail dates are backfilled (supersedes D-311's fixed 7-day line)
 
+> Update 2026-10-26: "Left: a failed reload hides the saved message" → fixed in D-313.
+
 - Date: 2026-10-26
 - Status: **Shipped as `52d2a64`, pushed; migration 065 applied to hosted.** The owner chose a per-account line over one shared line or removing the mark. The agent set SCB savings to 7 days through the new editor on production on the owner's word; KBANK and Krungthai stay at the 35-day default.
 - **Setting.** `account_coverage_settings` (owner, account, `warn_after_days` 1–365) is a display preference: mutable (latest wins), owner-only select, written only by `set_account_coverage_warn_days`, which takes no ledger lock, writes no audit row and does not bump `mutation_sequences`. It is excluded from backups (`016_backup_coverage.sql`); a restored ledger warns at 35 days until set again. `list_account_coverage()` gains a last column, `warn_after_days`, 35 when unset.
@@ -635,6 +643,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - Evidence: pgTAP 41 files / 1,042 locally, including `041_coverage_warn_days.sql` (18; red-proved). `pnpm verify`: Vitest 124 files, 2,183 passed / 19 skipped, lint 0 errors, tsc, docs, build. Production at 1200px and the mobile preset: the save showed "Warning days saved.", the rows read 35 / 35 / 7, and there is no sideways scroll. The editor's number inputs first showed no border in Night Town; they now use the shared input style (`--line`, `--paper-strong`).
 
 ## D-311 — The Inbox shows per-account coverage, the last statement mail and the last mail Sync, from two append-only bookkeeping tables (migration 064)
+
+> Superseded in part by D-312 (2026-10-26): the 7-day line is now per account (default 35 days), and past statement mail dates were backfilled.
 
 - Date: 2026-10-25
 - Status: **Shipped as `8808652`, pushed; migration 064 applied to hosted (2026-10-26).** Before the push the agent read hosted from a public address: `mutation_sequences` equalled the last `backup_records` export, and `--dry-run` named only 064. Read back after: both tables exist with RLS, the three functions are executable by `authenticated` and not `anon`, the migration is recorded, and the sequence is unchanged. On production the section loaded at 1200px and at the mobile preset (no sideways scroll), with every account row and "No mail Sync recorded yet", since both tables start empty. One "Sync all mail" on the owner's word then wrote one `mail_sync_runs` row and the section showed it; `statement_mail_arrivals` stayed empty because no statement was waiting. The owner chose placement B (its own "Coverage" section at the top of the Inbox) from three placements rendered side by side with the real stylesheet and invented values, and approved the migration.

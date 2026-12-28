@@ -1,9 +1,11 @@
 # Private Ledger
 
-A local-first, single-owner Krungthai statement ledger. PDF bytes and document passwords stay inside a dedicated browser worker; authoritative money uses signed `bigint` minor units and explicit `THB` everywhere.
+Status: current, checked 2026-12-29
 
-Portable backups use schema version 2. Snapshot export and restore are database-locked and manifest-bound; all 64-bit integers cross JSON boundaries as canonical decimal strings.
-The browser's synthetic `.pldemo` download is an encrypted preview only, not a restorable backup. Pre-release schema-version 1 artifacts are intentionally unsupported because no real-data stage has been authorized.
+A private, single-owner ledger built from Krungthai, SCB and KBANK statements, with slips, receipts and delivery orders attached. On `/import` the PDF and its password stay inside a dedicated browser worker; a statement dropped on the Inbox or read from the mailbox is opened on the server with a password held in its environment (D-237). Authoritative money uses signed `bigint` minor units and explicit `THB` everywhere.
+
+Portable backups are written at schema version 16, and versions 2 to 16 restore (`lib/backup-contract.ts`). Snapshot export and restore are database-locked and manifest-bound; all 64-bit integers cross JSON boundaries as canonical decimal strings.
+The browser's synthetic `.pldemo` download is an encrypted preview only, not a restorable backup. Pre-release schema-version 1 artifacts are unsupported.
 
 ## Local prerequisites
 
@@ -19,22 +21,22 @@ pnpm supabase:reset
 pnpm dev
 ```
 
-Copy `.env.example` to `.env.local` and use only the values printed by the local Supabase CLI. Do not store a statement password in any environment file; remove legacy `*_STATEMENT_PASSWORD` variables if they exist locally.
+Copy `.env.example` to `.env.local` and use only the values printed by the local Supabase CLI. Do not store a statement password in any local environment file. The hosted app reads `STATEMENT_PASSWORD_KTB` and `STATEMENT_PASSWORD_KBANK_SCB` from Vercel, where only the owner sets them.
 
 ## Verification
 
 ```powershell
-pnpm lint
-pnpm typecheck
-pnpm test
+pnpm verify
 pnpm supabase:test
-pnpm build
-pnpm test:e2e
+pnpm exec playwright test --config=playwright.isolated.config.ts
+pnpm exec playwright test --config=playwright.owner.config.ts
 ```
+
+`pnpm verify` runs lint, typecheck, `check:docs`, the tests and the build. The order when a migration is new, and why `pnpm test:e2e` is not used, are in `docs/LOCAL_DEV.md` § Validation order.
 
 The browser tests use invented transaction data from `lib/synthetic.ts`. `private-statements/` and `shared-statements/` are both ignored, and neither may ever be used as a fixture source — see `docs/FIXTURE_POLICY.md`.
 
-No hosted Supabase project, Vercel project, deployment, commit, or push is part of the local stage. Hosted work begins only after a clean `supabase db reset` and all local acceptance checks pass.
+The real ledger is a hosted Supabase project served by an app on Vercel, and every push to `main` deploys it. Hosted changes need the owner's authorization (`CLAUDE.md`).
 
 ## Continuous integration
 

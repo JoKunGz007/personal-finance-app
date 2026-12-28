@@ -1,10 +1,12 @@
 # Synthetic fixture policy
 
+Status: current, checked 2026-12-29
+
 All committed examples are invented. Names, references, dates, amounts, balances, account suffixes, Thai labels, branch names, and PDF geometry must be generated independently.
 
 Never copy, redact, perturb, translate, hash, summarize, screenshot, or snapshot any real statement content into a fixture. A transformed real value remains real financial data. Test failures must not print full rows or decrypted backups.
 
-`private-statements/` is ignored, outside automated discovery, and never read by agents or tests. A real Krungthai PDF may be used only for the final local smoke test after renewed explicit approval; its password is entered interactively and neither value is logged.
+`private-statements/` is ignored, outside automated discovery, and never read by agents or tests. The app itself opens real statements (D-237); agents read them only as § Shared working copies allows. `receipts_sample/`, `phone_screenshots/`, `owner-notes/` and `dev-backup/` hold real material too, under the same rule: nothing in them becomes a fixture. Who may read each is in `docs/LOCAL_DEV.md` § This machine.
 
 ## Masked structural dumps
 

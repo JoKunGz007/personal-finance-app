@@ -1,5 +1,7 @@
 # Local development & validation
 
+Status: current, checked 2026-12-29 (against the code; Docker and CLI behaviour was not re-run)
+
 System Node is v20. Use the ignored project-local runtime in PowerShell before any `pnpm` command:
 
 ```powershell
@@ -24,6 +26,7 @@ pnpm supabase:test
 pnpm build
 pnpm exec playwright test --config=playwright.isolated.config.ts
 pnpm exec playwright test --config=playwright.owner.config.ts
+pnpm test:smoke
 ```
 
 **The order above assumes no new migration, and it inverts when there is one: `pnpm supabase:reset` must come *before* `pnpm test`.** The suite runs against a live database, so a migration that exists in the tree but not in the project makes every database-backed test fail on a missing relation or an old function definition — failures that say nothing about the change and hide whatever the change actually broke. The reverse order is only safe because a reset after the tests re-establishes a clean database for the pgTAP run that follows it. This is not a rare case: migrations 015 and 016 both required it, and both were caught by hitting it. Bring the recovery destination to the new migration too — `node scripts/recovery-destination.mjs down` then `up`, since `up` alone leaves an earlier run's rows behind and a non-empty destination makes portable recovery *fail* rather than skip.
@@ -34,7 +37,7 @@ Use the isolated config rather than `pnpm test:e2e`: the default one reuses a se
 
 The owner config is a second browser suite, for the specs that need a signed-in owner — the binding chooser, the authenticated import path, the charset rejection path, and since 2026-08-10 the real sign-in surface. It builds with `NEXT_PUBLIC_ALLOW_DEV_OWNER_SESSION=1`, which is what makes the development sign-in exist at all (D-036); no other build has it. It also sets **`workers: 1`**, which is load-bearing rather than tidy: `fullyParallel: false` serialises a file and not a suite, so without it the two owner spec files run at once against the same seeded owner (GOTCHAS). Both browser suites and `pnpm test` share one database and one owner, and all three want an account ending 7890, so each cleans up after itself — see GOTCHAS if you meet a `accounts_owner_id_bank_code_last_four_key` violation.
 
-**Driving the app by hand: the "Sign in with Google" button will not work on this machine, and that is not a defect.** It is the real login (D-091), and it needs a Google OAuth provider configured against a Supabase project — which no local project has and task 19 has not yet been authorised to create. Use the **Dev sign-in** button beside it, which mints the same `aal2` session locally. The two-factor screens between them are reachable with `curl -X POST 'http://127.0.0.1:3000/api/v1/dev/session?stop=aal1'` from this machine, after clearing `auth.mfa_factors` for the owner; that is exactly what `tests/e2e/owner-access.spec.ts` does.
+**Driving the app by hand: the "Sign in with Google" button will not work on this machine, and that is not a defect.** It is the real login (D-091), and it needs a Google OAuth provider configured against a Supabase project — which only the hosted project has (D-092, D-094). Use the **Dev sign-in** button beside it, which mints the same `aal2` session locally. The two-factor screens between them are reachable with `curl -X POST 'http://127.0.0.1:3000/api/v1/dev/session?stop=aal1'` from this machine, after clearing `auth.mfa_factors` for the owner; that is exactly what `tests/e2e/owner-access.spec.ts` does.
 
 ## Three Supabase projects, and which is which
 
@@ -49,6 +52,8 @@ node scripts/live-ledger.mjs up      # start / migrate / bind
 node scripts/live-ledger.mjs status  # what is actually in there
 node scripts/live-ledger.mjs down    # stop, data preserved
 ```
+
+**`up` applies every pending migration**, so it would move this historical project off 012 to the newest one. Do not run it just to look; ask the owner first.
 
 Point the app at the live ledger by setting `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54341` in `.env.local`. The browser suites pin the test project explicitly, so a `.env.local` aimed at the live ledger cannot drag them onto real data.
 

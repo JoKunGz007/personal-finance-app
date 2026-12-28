@@ -1,5 +1,7 @@
 # 7-Eleven receipt contract
 
+Status: current, checked 2026-12-29
+
 Last measured: 2026-09-22, against the real receipts in the gitignored `receipts_sample/7-11/`
 under an explicit owner grant — four screenshots, one condensed e-tax PDF and one full e-tax
 invoice, the last two being the same purchase as one of the screenshots.
@@ -11,7 +13,7 @@ here; item names, amounts, quantities, dates, receipt numbers, store codes, memb
 and every field of the taxpayer identity block are values and are not.** Nothing in this file
 came from a fixture, and nothing in it may become one.
 
-This file is format knowledge only. The design that consumes it is `PLAN.md` task 56.
+This file is format knowledge only. The design that consumes it is `PLAN.md` task 56 (finished; in `docs/archive/PLAN-2026-10-17.md`).
 
 ## The finding that decides the design
 
@@ -125,7 +127,7 @@ In printed order:
   subtracted.
 - `ยอดสุทธิ N ชิ้น` — the net, and the unit count.
 - The payment method line.
-- `TID#` and `R#`.
+- `TID#` and `R#`. Some receipts end at `TID#` and print no `R#` line (seen on one real image).
 - `บิลนี้ประหยัด` — the amount saved, when any.
 
 **The list above is the screenshot's and the condensed form's shape. The full invoice does not
@@ -183,9 +185,9 @@ invoice — is one receipt with three sources, never three receipts.
 ## Reading each form
 
 Both PDF forms are **real text**. `pdfjs-dist` — already a dependency, already used for statements
-— reads them directly: **no OCR, no Vision, and no image leaving the device**, which makes this the
-only capture path in this app that reads a document without either an on-device engine or a third
-party.
+— reads them directly: **no OCR and no Vision**. A PDF added by hand is read on the device. The e-tax
+PDFs in the statement mailbox are read on the server by the Sync (D-232,
+`lib/server/receipt-pdf-node.ts`).
 
 **Read in raw reading order**, meaning `getTextContent`'s item order, never sorted by x. This is
 the whole trick, and it is worth stating plainly because the first measurement got it wrong.
@@ -252,7 +254,10 @@ number of images, and not the owner's judgment at capture time.
 13 receipts of which 8 span two screenshots, read **complete**, and the one purchase also held as
 PDFs agrees with both on every figure. The screen's item block *is* the condensed receipt, so OCR's
 words are put back into its lines and the condensed grammar reads them; the app header supplies
-store, branch, number, date and time, and must agree with `R#`. What Vision does to the text, each
+store, branch, number, date and time. The number and date must agree with `R#`, or the receipt is
+refused. **A time that alone disagrees** is a misread digit: the header time is read again from an
+enlarged crop, and if it still differs the receipt is stored with no time and both candidates, which a
+matched `TRUE MONEY` row may later settle (D-317, migration 067). What Vision does to the text, each
 repaired and nowhere else:
 
 - a space between Thai words the receipt prints joined, and around tight punctuation — removed;
@@ -267,7 +272,8 @@ differently in two screenshots (a stray `.`), so exact comparison joined none of
 One clipped row at each seam's edge may be dropped — Vision reads a half-visible row as garbage —
 and every order of the screenshots is read, the best reading winning, because keys that coarse can
 join a wrong order on a coincidence. A stitch without the tail (payment, `TID#`, `R#`) is refused
-with a sentence asking for the bottom of the receipt.
+with a sentence asking for the bottom of the receipt. One that shows `TID#` but no `R#` is refused by
+name, because `R#` is the only cross-check on the number (D-320).
 
 **An OCR reading never overwrites a PDF's** (migration 029): items rank complete first, then full
 invoice > condensed PDF > screenshot, and a screenshot only fills a branch or payment method no PDF

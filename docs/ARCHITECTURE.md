@@ -1,9 +1,12 @@
 # Architecture and decisions
 
+Status: current, checked 2026-12-29
+
 ## Trust boundaries
 
-- The browser main thread selects the file and transfers its `ArrayBuffer` to a dedicated worker.
-- PDF.js and the ephemeral document password exist only in that worker. They are never posted to an API, logged, cached, or stored.
+- On `/import`, the browser main thread selects the file and transfers its `ArrayBuffer` to a dedicated worker.
+- PDF.js and the ephemeral document password exist only in that worker on this path. They are never posted to an API, logged, cached, or stored.
+- A statement dropped on the Inbox or fetched from the mailbox is opened **on the server** with the passwords in its environment (D-237, `lib/server/statement-passwords.ts`), and confirmed automatically only when nothing needs review. The bytes and passwords are never logged.
 - The worker fails closed on an unfamiliar signature or anchor set and emits structured facts only after the parser contract passes.
 - Browser financial operations use `/api/v1`; PostgreSQL RLS still protects direct PostgREST requests.
 
@@ -15,7 +18,7 @@ Source date and optional time remain separate. Effective date is an overlay-capa
 
 ## Import identity
 
-`fingerprint-v1` hashes the canonical account UUID, bank code, source date/time, NFKC/collapsed source text, reference, signed withdrawal/deposit totals, printed balance, and branch. The payload digest covers the complete canonical import. One advisory-locked RPC owns artifact/idempotency conflicts, overlap linking, inserts, audit, and mutation sequence changes.
+`fingerprint-v1` hashes the canonical account UUID, bank code, source date/time, NFKC/collapsed source text, reference, signed withdrawal/deposit totals, printed balance, and branch. A row whose fingerprint is new can still link to a stored one on identity facts, because banks re-print the same row with different wording: account, date, time, printed balance and ordered components, or the effective date when the row has no time (D-265, D-324, `private.existing_source_row`). The payload digest covers the complete canonical import. One advisory-locked RPC owns artifact/idempotency conflicts, overlap linking, inserts, audit, and mutation sequence changes.
 
 ## Data model
 
@@ -28,4 +31,4 @@ Strong access means the bound owner UUID, JWT `aal2`, and at least one verified 
 
 ## Caching and observation
 
-There is intentionally no service worker in the financial slice. All routes and pages send `no-store`. No analytics, session replay, error-observation SDK, or third-party font request is installed.
+The only service worker is the share receiver (`public/share-slip-sw.js`): it holds one shared slip image in a local cache until `/slips` takes it, and caches nothing else. All routes and pages send `no-store`. No analytics, session replay, error-observation SDK, or third-party font request is installed.

@@ -1,13 +1,16 @@
 # Notification card layout contract
 
+Status: current, checked 2026-12-29
+
 Last measured: 2026-08-12, against the eight gitignored screenshots in `receipts_sample/line/`
 under a read grant given the same day. It took two passes. The first read five screenshots and
 found four things the 2026-08-11 measurement had not; the second read three more, requested by
 name to close named gaps, and **overturned two conclusions the first pass had drawn** — which is
 the argument for asking for the missing cases rather than reasoning about them by symmetry.
 
-What a bank's LINE push notification prints, and where — the sizing `PLAN.md` task 27 needs
-before a reader can exist. Companion to `docs/SLIP_CONTRACT.md` and the three statement
+What a bank's LINE push notification prints, and where — the sizing behind the reader in
+`lib/notification-card-ocr.ts` (D-100 … D-102; `PLAN.md` task 27, finished, is in
+`docs/archive/PLAN-2026-10-17.md`). Companion to `docs/SLIP_CONTRACT.md` and the three statement
 contracts, under the same rule as all of them and as `lib/masked-diagnostics.ts`: **label
 wordings are format knowledge and are recorded here; amounts, balances, dates, times, names,
 account digits and counterparties are values and are not.** Nothing in this file came from a
@@ -19,7 +22,7 @@ is printed and how to find it.
 
 ## Sample
 
-Five screenshots. **Two are the in-app transaction lists this task excludes** (`PLAN.md` task
+Eight screenshots. **Two are the in-app transaction lists this task excludes** (`PLAN.md` task
 27), and both re-confirmed the exclusion rather than merely being skipped: SCB EASY's deposit
 inquiry and Krungthai Connext's account detail each print a month of rows with **no per-row
 balance and no totals block**, so neither of `confirm_import`'s balance walk nor D-033's
@@ -162,7 +165,7 @@ exclusion holds in the reader as well as in the design.
 
 Two layouts print an **available** balance (`ยอดเงินที่ใช้ได้`, `ยอดที่ใช้ได้`) and one prints a
 **remaining** balance (`ยอดเงินคงเหลือ`). At many banks those diverge exactly when a hold is
-outstanding. All six measured cards matched their statement row's balance to the satang, but
+outstanding. Six cards were compared with their statement row's balance and matched to the satang, but
 none was captured while a hold existed, so the equality is proven for the ordinary case only —
 which is enough to make the balance a tie-breaker and a fail-closed cross-check, and **not**
 enough to make it identity. `PLAN.md` task 27 records the same limit.

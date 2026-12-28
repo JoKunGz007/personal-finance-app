@@ -1,5 +1,7 @@
 # Product charter and roadmap
 
+Historical (the founding charter; its milestones are done, D-094 and D-096). Since then: three banks instead of one, and one TOTP factor instead of two (D-093). Still in force: no schema change is made in a hosted dashboard, migrations are the source of truth, and no synthetic row moves to a hosted environment.
+
 ## Charter
 
 Build a private single-owner ledger that imports only a verified Krungthai PDF contract, keeps sensitive document material in browser memory, persists immutable source facts behind restrictive RLS, and makes recovery possible before any real data is accepted.
