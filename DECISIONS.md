@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-326**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-327**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -464,6 +464,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
  this file
 
 - **D-323** — A KBANK row that prints an effective date in place of the time is read with a blank time
+- **D-327** — Architecture review after D-292: two candidates accepted, one reduced, none built yet
 - **D-326** — Coverage warns when two stored statements' balances do not join, and only notes days no statement covers when they do (migration 069)
 - **D-325** — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
 - **D-324** — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
@@ -479,6 +480,17 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-327 — Architecture review after D-292: two candidates accepted, one reduced, none built yet
+
+- Date: 2026-12-29
+- Status: **Reviewed; no code changed.** The accepted work is PLAN Open items 16–18.
+- **Reviewed:** `1b00516`, over the areas changed since D-292 (`f0c9c3a`): the Inbox image pipeline, mailbox Sync and Coverage, and bank rows from parser to `confirm_import`. Three read-only walks; the parent checked the findings below in the code, and a second model argued against candidates 1 and 3. Not covered: statistics, Shopee matching, notification cards, backup and restore.
+- **1. Accepted, for the next migration that touches the linking rule: one answer to "which rows are already stored".** The import review tags rows by exact fingerprint (`existingFingerprints`) and counts them by the full identity rule (`count_existing_import_rows`). The rule changed in D-283 and D-324 and the tags did not follow. The RPC will return the matched row positions, and tags and count will both come from it. It goes in one migration with D-324's known gap (the exact-fingerprint step ignores the claimed list), so pgTAP 037 is rewritten once. Until then, only the sentence in `ledgerCheckNotice` is corrected: it says "date, time and amount", but the rule also compares the balance, and a row with no time is matched on its effective date.
+- **2. Accepted: a drift test for the receipt time window.** 120 minutes is written in `lib/receipt-match.ts` and in `fill_receipt_time` (migration 067). They agree today and nothing holds them together. Same kind of guard as D-299.
+- **3. Accepted in reduced form: one open-failure answer for the mailbox routes.** The 502 sentence is written in six handlers, and `200e706` (D-306) had to add the same log line to four of them. Only the sentence and the log line are shared. The attachment route's GET and POST will log too, which widens D-306 beyond Sync: an expired app password there leaves no trace today.
+- **Rejected:** a full "open the mailbox" module (config check, validation order, timing and release differ per handler, and moving the config check could change which error wins); a guard around `auto_exclude_internal_transfers` (supabase-js returns a fetch failure as `error`, it does not throw); setting the interest/tax marker in a real reader (left on purpose, `docs/decisions/ARCHIVE-D-001-D-059.md`); merging the held-statement reason lists or the layout-to-bank maps, and changing Coverage's 400 answers (no past failure or repeated fix).
+- **Seen, not candidates:** PLAN Open item 19.
 
 ## D-326 — Coverage warns when two stored statements' balances do not join, and only notes days no statement covers when they do (migration 069)
 

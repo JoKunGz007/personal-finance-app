@@ -4,6 +4,8 @@ Last verified: 2026-12-29
 
 ## Current checkpoint
 
+**Architecture review done, nothing built yet — 2026-12-29** (D-327). It covered the Inbox, mailbox Sync and Coverage, and bank rows. Three pieces of work were accepted: Open items 16–18. No code changed.
+
 **Statement gaps in Coverage are live — 2026-12-29** (D-326, migration 069 on hosted, `5d55daf` deployed, CI green). Coverage warns when two stored statements' balances do not join and notes days no statement covers when they do. Before the push the hosted sequence and the last export were both 1444, and the dry run named only 069. On the live Inbox, Coverage shows one muted KBANK note and no warning, in Chrome at desktop width and in the browser pane at 375 px (no overflow); the coverage read took 0.6 s. The warning itself has not been seen on real data, because every stored join matches.
 
 **Held Inbox images no longer cost a Vision call on every open — 2026-12-29** (D-325, `a7734b7`, deployed). On the live Inbox in Chrome the first open on the new build made 3 `/api/v1/ocr/read` calls and remembered all three held images; the second made none and showed the same reasons. The memory is per device and per build, so another device, or a new deployment, reads them once more. Local gate: Vitest 2,208 passed / 116 skipped (Docker down), types, lint and docs clean; CI green on `a7734b7`.
@@ -12,6 +14,7 @@ Last verified: 2026-12-29
 
 **Next:**
 1. Confirm the keep-alive (D-322) over time: a scheduled run was seen on 2026-12-29 at 00:57 Bangkok (`vercel-cron`, 200). Done when Supabase stays up through a quiet week.
+2. Build Open items 16 and 17: small, no migration.
 
 Checkpoint paragraphs of 2026-10-21 … 2026-12-28 are in [`docs/archive/PLAN-2026-12-29.md`](docs/archive/PLAN-2026-12-29.md). Older ones, finished tasks, the resolved review blockers, completed hardening and the discharged authorization gates are in [`docs/archive/PLAN-2026-10-17.md`](docs/archive/PLAN-2026-10-17.md), unchanged. Finished tasks keep their numbers there, so "`PLAN.md` task N" for a finished task resolves in that file.
 
@@ -25,6 +28,10 @@ Checkpoint paragraphs of 2026-10-21 … 2026-12-28 are in [`docs/archive/PLAN-20
 6. Task 25 below.
 14. **Watch a failed mailbox Sync** (item 9 in the archive; D-306). Done when the next failure's `mail sync failed` line and request status are read.
 15. **Statement confirm time** (item 11 in the archive). `confirm-rpc` on a new statement is not measured. Done when its `mail sync step` line is read after the next import.
+16. **Import review wording and row tags** (D-327 #1). Now: correct the sentence in `ledgerCheckNotice` (`lib/existing-rows.ts`) and its test. With the next migration on the linking rule: `count_existing_import_rows` returns matched row positions, tags and count both use it, and D-324's claimed-list gap is fixed in the same migration.
+17. **Receipt window drift test** (D-327 #2). Hold the 120 in `fill_receipt_time` to `RECEIPT_MATCH_WINDOW_MINUTES`, beside `tests/ride-window-drift.test.ts`. Done when changing either side fails it.
+18. **One open-failure answer for the mailbox routes** (D-327 #3), and the attachment route's GET and POST log it.
+19. **Seen in the review, read in code and not reproduced** (D-327). (a) A new statement PDF whose rows are all stored is flagged as fetched but its mail date is not recorded, so Coverage's last statement mail can stay older. (b) The Krungthai reader accepts a row with no time without a warning; whether a real statement loses a time line is unknown. (c) The Inbox compares the sentences "Nothing was imported." and `NOT_YET` as text, so rewording them changes behaviour.
 
 Items 7–13 of the earlier list are finished. Their bodies, and the code's "PLAN Open item N" citations, resolve in [`docs/archive/PLAN-2026-12-29.md`](docs/archive/PLAN-2026-12-29.md).
 
