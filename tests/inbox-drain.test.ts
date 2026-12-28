@@ -421,6 +421,27 @@ describe("the remembered-file memory", () => {
     expect(pruneRemembered(remembered, ["a.pdf"], "abc")).toEqual({ "a.pdf": held });
   });
 
+  test("reads a group entry only with a valid screen, a string reason and pages holding its own name", () => {
+    const raw = JSON.stringify({
+      "good.png": { kind: "group", screen: "lineman", reason: "r", pages: ["a.png", "good.png"], build: "abc" },
+      "bad-screen.png": { kind: "group", screen: "other", reason: "r", pages: ["bad-screen.png"], build: "abc" },
+      "no-pages.png": { kind: "group", screen: "receipt", reason: "r", build: "abc" },
+      "pages-not-strings.png": { kind: "group", screen: "receipt", reason: "r", pages: ["pages-not-strings.png", 1], build: "abc" },
+      "foreign-pages.png": { kind: "group", screen: "receipt", reason: "r", pages: ["other.png"], build: "abc" },
+      "no-reason.png": { kind: "group", screen: "receipt", pages: ["no-reason.png"], build: "abc" },
+      "old-build.png": { kind: "group", screen: "receipt", reason: "r", pages: ["old-build.png"], build: "old" }
+    });
+    expect([...parseRemembered(raw, "abc")]).toEqual([
+      ["good.png", { kind: "group", screen: "lineman", reason: "r", pages: ["a.png", "good.png"], build: "abc" }]
+    ]);
+  });
+
+  test("pruneRemembered stores a group entry as it is", () => {
+    const group = { kind: "group", screen: "receipt", reason: "r", pages: ["a.png", "b.png"], build: "abc" } as const;
+    const remembered = new Map<string, RememberedKind>([["a.png", group]]);
+    expect(pruneRemembered(remembered, ["a.png", "b.png"], "abc")).toEqual({ "a.png": group });
+  });
+
   test("keeps only the names still in the queue, stamped with the build, and reads back what it stored", () => {
     const remembered = new Map<string, RememberedKind>([["b.png", "slip-review"], ["gone.png", "unrecognised"], ["a.png", "unrecognised"]]);
     const stored = pruneRemembered(remembered, ["a.png", "b.png", "c.png"], "abc");
@@ -793,6 +814,172 @@ describe("drainInbox", () => {
     const { deps, calls } = fakes({ words: { "r.png": wholeReceipt() } });
     await drainInbox([file("r.png")], status, deps);
     expect([...calls.saved!]).toEqual([]);
+  });
+
+  describe("a held receipt or LINE MAN group is remembered while the queue's pages stay the same", () => {
+    const carried = (saved: ReadonlyMap<string, RememberedKind>, names: readonly string[], build: string) =>
+      parseRemembered(JSON.stringify(pruneRemembered(saved, names, build)), build);
+    /** A second drain whose memory is what the first drain saved, as the "carried" helper above does. */
+    const reopened = (first: ReturnType<typeof fakes>, names: readonly string[], options: FakeOptions = {}, build = BUILD_ID) => {
+      const next = fakes(options);
+      const memory = { ...next.deps.memory, load: () => carried(first.calls.saved!, names, build) };
+      return { next, deps: { ...next.deps, memory } };
+    };
+
+    test("a lone held LINE MAN page is skipped on a second open of the same build, with the same reason", async () => {
+      const words = { "1.png": sentences(LM_FIRST()) };
+      const first = fakes({ words });
+      const one = await drainInbox([file("1.png")], status, first.deps);
+      expect(first.calls.saved?.get("1.png")).toMatchObject({ kind: "group", screen: "lineman", pages: ["1.png"], build: BUILD_ID });
+
+      const second = reopened(first, ["1.png"], { words });
+      const two = await drainInbox([file("1.png")], status, second.deps);
+      expect(second.next.calls.downloads).toEqual([]);
+      expect(second.next.calls.scans).toEqual([]);
+      expect(second.next.calls.ocr).toEqual([]);
+      expect(two.reasons["1.png"]).toBe(one.reasons["1.png"]);
+    });
+
+    test("a lone held 7-Eleven page is skipped on a second open of the same build, with the same reason", async () => {
+      const words = { "top.png": topOnly() };
+      const first = fakes({ words });
+      const one = await drainInbox([file("top.png")], status, first.deps);
+      expect(first.calls.saved?.get("top.png")).toMatchObject({ kind: "group", screen: "receipt", pages: ["top.png"], build: BUILD_ID });
+
+      const second = reopened(first, ["top.png"], { words });
+      const two = await drainInbox([file("top.png")], status, second.deps);
+      expect(second.next.calls.downloads).toEqual([]);
+      expect(second.next.calls.scans).toEqual([]);
+      expect(second.next.calls.ocr).toEqual([]);
+      expect(two.reasons["top.png"]).toBe(one.reasons["top.png"]);
+    });
+
+    test("another build reads the held page again", async () => {
+      const words = { "1.png": sentences(LM_FIRST()) };
+      const first = fakes({ words });
+      await drainInbox([file("1.png")], status, first.deps);
+      const second = reopened(first, ["1.png"], { words }, "another-build");
+      await drainInbox([file("1.png")], status, second.deps);
+      expect(second.next.calls.downloads).toEqual(["1.png"]);
+      expect(second.next.calls.ocr).toEqual(["1.png"]);
+    });
+
+    test("adding the missing page reads both, captures the order in queue order, and removes both", async () => {
+      const first = fakes({ words: { "1.png": sentences(LM_FIRST()) } });
+      await drainInbox([file("1.png")], status, first.deps);
+      expect(first.calls.saved?.get("1.png")).toMatchObject({ kind: "group", screen: "lineman", pages: ["1.png"] });
+
+      const words = { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) };
+      const second = reopened(first, ["1.png", "2.png"], { words });
+      const result = await drainInbox([file("1.png"), file("2.png")], status, second.deps);
+      expect(second.next.calls.ocr).toContain("1.png");
+      expect(second.next.calls.ocr).toContain("2.png");
+      expect(result.orders).toBe(1);
+      expect(second.next.calls.removed).toEqual([["1.png", "2.png"]]);
+    });
+
+    test("adding the missing 7-Eleven page reads the held one again and captures the receipt", async () => {
+      const first = fakes({ words: { "top.png": topOnly() } });
+      await drainInbox([file("top.png")], status, first.deps);
+      const words = { "top.png": topOnly(), "rest.png": wholeReceipt() };
+      const second = reopened(first, ["top.png", "rest.png"], { words });
+      const result = await drainInbox([file("top.png"), file("rest.png")], status, second.deps);
+      expect([...second.next.calls.ocr].sort()).toEqual(["rest.png", "top.png"]);
+      expect(result.receipts).toBe(1);
+      expect(second.next.calls.removed).toEqual([["top.png", "rest.png"]]);
+    });
+
+    test("a held LINE MAN page is kept while a new unknown image or a new receipt page is read", async () => {
+      for (const extra of [sentences(["Transfer successful", "Invented Sender"]), wholeReceipt()]) {
+        const first = fakes({ words: { "1.png": sentences(LM_FIRST()) } });
+        const one = await drainInbox([file("1.png")], status, first.deps);
+        const words = { "1.png": sentences(LM_FIRST()), "x.png": extra };
+        const second = reopened(first, ["1.png", "x.png"], { words });
+        const two = await drainInbox([file("1.png"), file("x.png")], status, second.deps);
+        expect(second.next.calls.downloads).toEqual(["x.png"]);
+        expect(second.next.calls.scans).toEqual(["x.png"]);
+        expect(second.next.calls.ocr).toEqual(["x.png"]);
+        expect(two.reasons["1.png"]).toBe(one.reasons["1.png"]);
+        expect(second.next.calls.saved?.get("1.png")).toEqual(first.calls.saved?.get("1.png"));
+      }
+    });
+
+    test("when one of two held LINE MAN pages is gone from the queue, the other is read again", async () => {
+      const words = { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) };
+      const first = fakes({ words });
+      await drainInbox([file("1.png"), file("2.png", minutesAfter(30))], status, first.deps);
+      expect(first.calls.saved?.get("1.png")).toMatchObject({ kind: "group", screen: "lineman", pages: ["1.png", "2.png"] });
+
+      const second = reopened(first, ["1.png"], { words });
+      await drainInbox([file("1.png")], status, second.deps);
+      expect(second.next.calls.downloads).toEqual(["1.png"]);
+      expect(second.next.calls.ocr).toEqual(["1.png"]);
+    });
+
+    test("an order whose post fails is not remembered, so the next open reads it again", async () => {
+      const words = { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) };
+      const first = fakes({ words, fail: "order" });
+      await drainInbox([file("1.png"), file("2.png")], status, first.deps);
+      expect(first.calls.saved?.has("1.png")).toBe(false);
+      expect(first.calls.saved?.has("2.png")).toBe(false);
+
+      const second = reopened(first, ["1.png", "2.png"], { words });
+      await drainInbox([file("1.png"), file("2.png")], status, second.deps);
+      expect(second.next.calls.ocr).toEqual(["1.png", "2.png"]);
+    });
+
+    test("a header-time re-read that fails in transport is not remembered", async () => {
+      const disputed = tokens([["01/06/69", "|", "14:36"], ...header("12345").slice(1), ...ITEMS, ...TAIL, ...FOOTER]);
+      const { deps, calls } = fakes({
+        words: { "d.png": disputed },
+        timeCrop: () => ({ ok: false, why: "The monthly Vision limit is reached." })
+      });
+      const result = await drainInbox([file("d.png")], status, deps);
+      expect(result.reasons["d.png"]).toBe("The monthly Vision limit is reached.");
+      expect(calls.saved?.has("d.png")).toBe(false);
+    });
+
+    test("a held group with a SCAN_FAILED page is not remembered", async () => {
+      const { deps, calls } = fakes({
+        words: { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) },
+        scans: { "1.png": { ok: false, code: "SCAN_FAILED", message: "No QR reader could be loaded in this browser." } }
+      });
+      const result = await drainInbox([file("1.png"), file("2.png", minutesAfter(30))], status, deps);
+      expect(result.reasons).toEqual({ "1.png": DIFFERENT_TIMES_REASON, "2.png": DIFFERENT_TIMES_REASON });
+      expect(calls.saved?.has("1.png")).toBe(false);
+      expect(calls.saved?.has("2.png")).toBe(false);
+    });
+
+    test("a held page re-read because of a new page whose download fails leaves no stale entry", async () => {
+      const first = fakes({ words: { "1.png": sentences(LM_FIRST()) } });
+      await drainInbox([file("1.png")], status, first.deps);
+
+      const words = { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) };
+      const base = fakes({ words });
+      const memory = { ...base.deps.memory, load: () => carried(first.calls.saved!, ["1.png", "2.png"], BUILD_ID) };
+      const deps: DrainDeps = {
+        ...base.deps,
+        memory,
+        download: async (name) => name === "1.png" ? { ok: false, why: "The file could not be downloaded." } : base.deps.download(name)
+      };
+      const result = await drainInbox([file("1.png"), file("2.png")], status, deps);
+      expect(result.reasons["1.png"]).toBe("The file could not be downloaded.");
+      expect(base.calls.saved?.has("1.png")).toBe(false);
+    });
+
+    test("progress ends at N of N and never exceeds N when set-aside files are re-read", async () => {
+      const first = fakes({ words: { "1.png": sentences(LM_FIRST()) } });
+      await drainInbox([file("1.png")], status, first.deps);
+
+      const words = { "1.png": sentences(LM_FIRST()), "2.png": sentences(LM_SECOND()) };
+      const second = reopened(first, ["1.png", "2.png"], { words });
+      const lines: string[] = [];
+      await drainInbox([file("1.png"), file("2.png")], (line) => lines.push(line), second.deps);
+      expect(lines.at(-1)).toBe(progressLine(2, 2));
+      const counts = lines.map((line) => Number(/Importing (\d+) of (\d+)…/u.exec(line)![1]));
+      expect(Math.max(...counts)).toBe(2);
+      expect(lines.every((line) => line.endsWith(" of 2…"))).toBe(true);
+    });
   });
 });
 

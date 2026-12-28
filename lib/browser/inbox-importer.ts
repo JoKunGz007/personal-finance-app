@@ -200,9 +200,11 @@ type FileOutcome = {
   readonly reviewable?: boolean;
   readonly slipReview?: boolean;
   readonly slip?: ReadySlip;
-  readonly receiptPage?: { name: string; page: ScreenshotPage };
-  readonly linemanPage?: { name: string; page: LinemanPage; createdAt: string | null };
+  readonly receiptPage?: { name: string; page: ScreenshotPage; scanFailed: boolean };
+  readonly linemanPage?: { name: string; page: LinemanPage; createdAt: string | null; scanFailed: boolean };
 };
+
+type GroupScreen = "receipt" | "lineman";
 
 export async function drainInbox(
   files: readonly WaitingFile[], onStatus: (line: string) => void, deps: DrainDeps
@@ -293,6 +295,8 @@ export async function drainInbox(
     }
     // A LINE MAN page this build already found unreadable: its own sentence, no download or Vision read.
     if (kind === "image" && typeof earlier === "object" && earlier.kind === "refused") return { reason: earlier.reason };
+    // A held group's old entry is dropped as soon as its page is read: a failed re-read leaves no stale verdict.
+    if (kind === "image" && typeof earlier === "object" && earlier.kind === "group") remembered.delete(file.name);
     // A statement the server held on this build: shown again without a download or a server read.
     if (kind === "pdf" && typeof earlier === "object") {
       return { reason: statementHeldReason(earlier.reason), reviewable: statementNeedsReview(earlier.reason) };
@@ -304,6 +308,7 @@ export async function drainInbox(
     // The slip QR first, before any Vision read: a slip is told by its QR, and one that is never
     // reaches the receipt recognisers. No QR, or a QR that is not a slip's, falls through unchanged.
     const scan = await deps.scanSlip(downloaded.value);
+    const scanFailed = !scan.ok && scan.code === "SCAN_FAILED";
 
     // One Vision read per image per drain; the words go to every recogniser.
     const read = await deps.readImage(downloaded.value);
@@ -358,40 +363,78 @@ export async function drainInbox(
 
     if (!read.ok) return { reason: read.why };
     const recognised = recogniseImage(read.words);
-    if (recognised.kind === "receipt-page") return { receiptPage: { name: file.name, page: recognised.page } };
+    if (recognised.kind === "receipt-page") return { receiptPage: { name: file.name, page: recognised.page, scanFailed } };
     // The LINE receive time, when the name carries it: images moved from the LINE holding table
     // together all get the same Storage time, which would defeat the 10-minute "added together" rule
     // (D-235 step 2c-i). The time LINE delivered them is the real one (D-241).
     if (recognised.kind === "lineman-page") {
-      return { linemanPage: { name: file.name, page: recognised.page, createdAt: lineReceivedAt(file.name) ?? file.created_at } };
+      return { linemanPage: { name: file.name, page: recognised.page, createdAt: lineReceivedAt(file.name) ?? file.created_at, scanFailed } };
     }
     // Not when the scan itself failed: the image may be a slip the next open can scan.
-    const scanned = scan.ok || scan.code !== "SCAN_FAILED";
-    const verdict: RememberedKind | undefined = !scanned ? undefined
+    const verdict: RememberedKind | undefined = scanFailed ? undefined
       : recognised.reason === NOT_YET ? "unrecognised"
       : { kind: "refused", reason: recognised.reason, build: BUILD_ID };
     return { reason: recognised.reason, remember: verdict };
   }
 
+  /** Images held by their screen's remembered group, while every page that group named is in the queue. */
+  const queueNames = new Set(files.map((file) => file.name));
+  type SetAside = { index: number; screen: GroupScreen; reason: string; read: boolean };
+  const setAside: SetAside[] = [];
+  const setAsideIndex = new Set<number>();
+  for (const [index, file] of files.entries()) {
+    if (kindOfObject(file.name) !== "image") continue;
+    const earlier = remembered.get(file.name);
+    if (typeof earlier !== "object" || earlier.kind !== "group") continue;
+    if (!earlier.pages.every((page) => queueNames.has(page))) continue;
+    setAside.push({ index, screen: earlier.screen, reason: earlier.reason, read: false });
+    setAsideIndex.add(index);
+  }
+
   onStatus(progressLine(0, files.length));
   // A small pool: files are read DRAIN_CONCURRENCY at a time. One failing aborts the drain, as before.
   const deferredPdfs: { index: number; file: WaitingFile }[] = [];
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (!failed && next < files.length) {
-      const index = next++;
-      const file = files[index]!;
-      try {
-        const result = await readFile(file);
-        if (result === "pdf") deferredPdfs.push({ index, file });
-        else finished(index, result);
-      } catch (error) {
-        failed = true;
-        throw error;
+  const readPool = async (indices: readonly number[]): Promise<void> => {
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (!failed && next < indices.length) {
+        const index = indices[next++]!;
+        const file = files[index]!;
+        try {
+          const result = await readFile(file);
+          if (result === "pdf") deferredPdfs.push({ index, file });
+          else finished(index, result);
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
       }
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(DRAIN_CONCURRENCY, indices.length) }, worker));
   };
-  await Promise.all(Array.from({ length: Math.min(DRAIN_CONCURRENCY, files.length) }, worker));
+  await readPool(files.map((_, index) => index).filter((index) => !setAsideIndex.has(index)));
+
+  // A page of a screen read now means the held pages of that screen are read again too, until no
+  // more held pages join. The pages left over keep their stored reason and their entry.
+  const readScreens = new Set<GroupScreen>();
+  for (const outcome of outcomes) {
+    if (outcome?.receiptPage) readScreens.add("receipt");
+    if (outcome?.linemanPage) readScreens.add("lineman");
+  }
+  for (;;) {
+    const batch = setAside.filter((entry) => !entry.read && readScreens.has(entry.screen));
+    if (batch.length === 0) break;
+    for (const entry of batch) entry.read = true;
+    await readPool(batch.map((entry) => entry.index));
+    for (const entry of batch) {
+      const outcome = outcomes[entry.index];
+      if (outcome?.receiptPage) readScreens.add("receipt");
+      if (outcome?.linemanPage) readScreens.add("lineman");
+    }
+  }
+  for (const entry of setAside) {
+    if (!entry.read) finished(entry.index, { reason: entry.reason });
+  }
 
   deferredPdfs.sort((x, y) => x.index - y.index);
   for (const { index, file } of deferredPdfs) {
@@ -400,6 +443,7 @@ export async function drainInbox(
   }
 
   // Applied in queue order, whatever order the reads finished in: the page groups below depend on it.
+  const scanFailedPages = new Set<string>();
   for (const [index, file] of files.entries()) {
     const outcome = outcomes[index]!;
     if (outcome.reason !== undefined) reasons[file.name] = outcome.reason;
@@ -407,9 +451,22 @@ export async function drainInbox(
     if (outcome.slipReview) slipReview.push(file.name);
     if (outcome.remember !== undefined) remembered.set(file.name, outcome.remember);
     if (outcome.slip) slips.push(outcome.slip);
-    if (outcome.receiptPage) receiptPages.push(outcome.receiptPage);
-    if (outcome.linemanPage) linemanPages.push(outcome.linemanPage);
+    if (outcome.receiptPage) {
+      receiptPages.push(outcome.receiptPage);
+      if (outcome.receiptPage.scanFailed) scanFailedPages.add(file.name);
+    }
+    if (outcome.linemanPage) {
+      linemanPages.push(outcome.linemanPage);
+      if (outcome.linemanPage.scanFailed) scanFailedPages.add(file.name);
+    }
   }
+
+  /** Remembers every page of a kept group for this build, unless any of its pages' slip scan itself failed. */
+  const rememberGroup = (screen: GroupScreen, reason: string, names: readonly string[]): void => {
+    if (names.some((name) => scanFailedPages.has(name))) return;
+    const pages = (screen === "receipt" ? receiptPages.map((entry) => entry.name) : linemanPages.map((entry) => entry.name)).sort();
+    for (const name of names) remembered.set(name, { kind: "group", screen, reason, pages, build: BUILD_ID });
+  };
 
   // A receipt whose header time alone disagreed with its R# line: read the header time's box again,
   // enlarged, one counted Vision unit each, in order. A transport failure (the file, the reader, the
@@ -440,6 +497,7 @@ export async function drainInbox(
     }
     if (group.plan.action === "keep") {
       for (const name of group.names) reasons[name] = group.plan.reason;
+      rememberGroup("receipt", group.plan.reason, group.names);
       continue;
     }
     const saved = await deps.postReceipt("screenshot", group.plan.value, group.timeCandidates);
@@ -453,6 +511,7 @@ export async function drainInbox(
   for (const group of planLinemanOrders(linemanPages)) {
     if (group.plan.action === "keep") {
       for (const name of group.names) reasons[name] = group.plan.reason;
+      rememberGroup("lineman", group.plan.reason, group.names);
       continue;
     }
     const saved = await deps.postOrder(group.plan.value);

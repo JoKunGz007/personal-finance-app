@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-324**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-325**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -464,6 +464,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
  this file
 
 - **D-323** — A KBANK row that prints an effective date in place of the time is read with a blank time
+- **D-325** — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
 - **D-324** — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
 - **D-322** — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
 - **D-321** — An unimported Inbox file is kept 30 days, not 7
@@ -477,6 +478,17 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-325 — A held receipt or LINE MAN group is remembered per build while the queue's pages of that screen stay the same
+
+- Date: 2026-12-28
+- Status: **Built and tested; not deployed.**
+- **Why.** A page the reader understood but whose group was kept (an order shared with เป๋าตัง, a receipt without `R#`, a missing page) was sent to Vision on every open of the Inbox. Only page-level refusals were remembered.
+- **Decision.** Each page of a kept group is stored as `group` with its sentence, its screen (`receipt` or `lineman`) and the names of every page of that screen planned in that drain. The next open on the same build skips it (no download, scan or Vision read) only if all those names are still queued and no page of that screen was read in this open. Otherwise every held page of that screen is read again, so a missing page still completes its order. Any other new image leaves held pages alone.
+- **Never remembered.** A group whose post, removal or header-time re-read failed, or with a page whose QR scan itself failed.
+- **Cost accepted.** When another page of the same screen was captured in the same open, the held ones are read once more on the next open, because the set changed.
+- **Privacy.** Only the queue's random object names and the app's own sentence are kept on the device, as before.
+- **Evidence.** `tests/inbox-drain.test.ts` 147 passed, 14 new. Full gate: Vitest 2,304 passed / 19 skipped before the last test was added, types, lint and build clean. Eight safeguards were broken one at a time (scan-failed guard, page-set check, each screen's re-read, old-entry deletion, no memory after a header or post failure, progress count); a test failed for each. Two independent reviews: ship.
 
 ## D-324 — A re-printed bank row with no time links to its stored copy on date, effective date, balance and amount (migration 068)
 

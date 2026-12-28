@@ -9,7 +9,7 @@ Last verified: 2026-12-28
 **KBANK November is filled, with one row stored twice — 2026-12-28** (D-323, `5392519`, deployed, CI green). The second column is "time / effective date"; a row printing the effective date now imports with a blank time. The owner had Sync run: both held files imported, all 9 November rows are stored and the balance chain has no break from November on. **But the blank-time row is in both files with different wording, and it was stored twice** (November holds 10 rows): `confirm_import` links a re-printed row only when it has a time (`docs/gotchas/parsing.md`).
 
 **Next:**
-1. Remember a refused LINE MAN or 7-Eleven group per build, keyed to its exact pages, so held images stop costing a Vision call on every open. Done when a second open of the Inbox on the same build makes no Vision call for them.
+1. Held LINE MAN and 7-Eleven groups are remembered per build (D-325), built and reviewed, not deployed. Done when a second open of the live Inbox on the same build makes no `/api/v1/ocr/read` call for them.
 2. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
 3. Consider showing gaps between statements in Coverage. Done when the owner decides.
 

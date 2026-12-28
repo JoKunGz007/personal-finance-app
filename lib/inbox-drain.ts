@@ -439,7 +439,13 @@ export type RememberedKind =
   /** A statement the server held: its reason code and the build that said so (another build retries it once). */
   | { readonly kind: "held"; readonly reason: string; readonly build: string }
   /** A LINE MAN page the reader recognised but refused: its sentence, and the build that said so. The verdict is about this image alone, so no other page changes it. */
-  | { readonly kind: "refused"; readonly reason: string; readonly build: string };
+  | { readonly kind: "refused"; readonly reason: string; readonly build: string }
+  /**
+   * A receipt or LINE MAN page its screen's group plan kept: the screen, the sentence, and every page
+   * of that screen planned in the drain (captured ones included, sorted). Valid while the queue's
+   * pages of that screen are still exactly these.
+   */
+  | { readonly kind: "group"; readonly screen: "receipt" | "lineman"; readonly reason: string; readonly pages: readonly string[]; readonly build: string };
 
 /** The build this page was served from; read here and nowhere else. A deploy changes it, so held statements are retried once. */
 export const BUILD_ID: string = process.env.NEXT_PUBLIC_BUILD_ID ?? "local";
@@ -472,11 +478,16 @@ export function parseRemembered(raw: string | null, build: string = BUILD_ID): M
     if (typeof value !== "object" || value === null || Array.isArray(value)) return remembered;
     for (const [name, kind] of Object.entries(value)) {
       if (typeof kind !== "object" || kind === null) continue;
-      const stored = kind as { kind?: unknown; reason?: unknown; build?: unknown };
+      const stored = kind as { kind?: unknown; reason?: unknown; build?: unknown; screen?: unknown; pages?: unknown };
       if (stored.build !== build) continue;
       if (stored.kind === "unrecognised" || stored.kind === "slip-review") remembered.set(name, stored.kind);
       else if ((stored.kind === "held" || stored.kind === "refused") && typeof stored.reason === "string") {
         remembered.set(name, { kind: stored.kind, reason: stored.reason, build });
+      } else if (stored.kind === "group" && typeof stored.reason === "string"
+        && (stored.screen === "receipt" || stored.screen === "lineman")
+        && Array.isArray(stored.pages) && stored.pages.every((page) => typeof page === "string")) {
+        const pages = stored.pages as string[];
+        if (pages.includes(name)) remembered.set(name, { kind: "group", screen: stored.screen, reason: stored.reason, pages, build });
       }
     }
     return remembered;
@@ -488,7 +499,8 @@ export function parseRemembered(raw: string | null, build: string = BUILD_ID): M
 /** One stored entry: every kind carries the build that settled it (`parseRemembered`). */
 export type StoredRemembered =
   | { readonly kind: "unrecognised" | "slip-review"; readonly build: string }
-  | { readonly kind: "held" | "refused"; readonly reason: string; readonly build: string };
+  | { readonly kind: "held" | "refused"; readonly reason: string; readonly build: string }
+  | { readonly kind: "group"; readonly screen: "receipt" | "lineman"; readonly reason: string; readonly pages: readonly string[]; readonly build: string };
 
 /** What to store: the remembered names that are still in the queue, so the memory cannot grow, each stamped with `build`. */
 export function pruneRemembered(
