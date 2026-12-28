@@ -97,8 +97,8 @@ function matchesWording(pattern: RegExp, item: TextItem): boolean {
 // than shifting every field after it.
 type FieldSpec =
   | { kind: "dateTime" }
-  | { kind: "date" }
-  | { kind: "time" }
+  // A date, then the time or, in the same column, the effective date (D-323).
+  | { kind: "dateThenTimeOrEffectiveDate" }
   | { kind: "literal"; pattern: RegExp }
   | { kind: "text"; field: TextField; optional?: boolean; absorb?: boolean };
 
@@ -267,8 +267,7 @@ export const KBANK_LAYOUT: LayoutDescriptor = {
   currencyMarker: /\(\s*THB\s*\)|\bTHB\b|บาท/iu,
   dateSeparator: "-",
   leadingFields: [
-    { kind: "date" },
-    { kind: "time" },
+    { kind: "dateThenTimeOrEffectiveDate" },
     { kind: "text", field: "description", absorb: true }
   ],
   trailingFields: [
@@ -309,6 +308,7 @@ type DraftRow = {
   printedDateTime: string;
   sourceDate: string;
   sourceTime: string | null;
+  effectiveDate: string;
   text: Partial<Record<TextField, string>>;
   amount: bigint;
   balance: MinorUnitString;
@@ -516,6 +516,8 @@ type GrammarMatch = {
   month: string;
   shortYear: string;
   time: string | null;
+  // Printed in place of the time on some KBANK rows; null means the row's own date.
+  effective: { day: string; month: string; shortYear: string } | null;
   // The date and time exactly as printed, kept for row provenance so a later question
   // about how a date was read is answerable from the ledger rather than by reopening the
   // document.
@@ -554,21 +556,33 @@ function matchSegment(
         index += 1;
         break;
       }
-      case "date": {
-        const match = text === null ? null : datePattern.exec(text);
-        if (!match) return false;
+      case "dateThenTimeOrEffectiveDate": {
+        // The column after the date is headed "time / effective date" and prints one of the
+        // two. pdf.js returns date and time as two runs, but two dates as a single run.
+        const [first, ...joined] = (text ?? "").split(" ");
+        const match = datePattern.exec(first!);
+        if (!match || joined.length > 1) return false;
+        index += 1;
+        let second = joined[0];
+        if (second === undefined) {
+          const next = runs[index];
+          if (!next) return false;
+          second = labelText(next);
+          index += 1;
+        }
+        const effective = datePattern.exec(second);
+        if (effective) {
+          into.effective = { day: effective[1]!, month: effective[2]!, shortYear: effective[3]! };
+        } else if (joined.length === 0 && TIME_PATTERN.test(second)) {
+          into.time = second;
+        } else return false;
+        // A further date or time would otherwise be absorbed into the description.
+        const after = runs[index];
+        if (after && (TIME_PATTERN.test(labelText(after)) || datePattern.test(labelText(after)))) return false;
         into.day = match[1]!;
         into.month = match[2]!;
         into.shortYear = match[3]!;
-        into.printed = text!;
-        index += 1;
-        break;
-      }
-      case "time": {
-        if (text === null || !TIME_PATTERN.test(text)) return false;
-        into.time = text;
-        into.printed = `${into.printed} ${text}`.trim();
-        index += 1;
+        into.printed = `${first} ${second}`;
         break;
       }
       case "literal": {
@@ -893,7 +907,7 @@ function readRow(
     return invalid("the two figures on this row are not adjacent, so amount and balance cannot be told apart.");
   }
 
-  const match: GrammarMatch = { text: {}, day: "", month: "", shortYear: "", time: null, printed: "" };
+  const match: GrammarMatch = { text: {}, day: "", month: "", shortYear: "", time: null, effective: null, printed: "" };
   if (!matchSegment(descriptor, line.slice(0, firstIndex), descriptor.leadingFields, match)) {
     return invalid("the runs before the figures do not match this layout's row grammar.");
   }
@@ -920,6 +934,12 @@ function readRow(
   const year = gregorianYearFrom(Number(match.shortYear), frame.periodEndYear, frame.era);
   const sourceDate = toIsoDate(year, Number(match.month), Number(match.day));
   if (!sourceDate) return invalid("the row's date is not a real calendar date.");
+  const effectiveDate = match.effective === null ? sourceDate : toIsoDate(
+    gregorianYearFrom(Number(match.effective.shortYear), frame.periodEndYear, frame.era),
+    Number(match.effective.month),
+    Number(match.effective.day)
+  );
+  if (!effectiveDate) return invalid("the row's effective date is not a real calendar date.");
 
   return {
     ok: true,
@@ -929,6 +949,7 @@ function readRow(
       printedDateTime: match.printed,
       sourceDate,
       sourceTime: match.time,
+      effectiveDate,
       text: match.text,
       amount,
       balance,
@@ -1160,7 +1181,7 @@ function toCandidate(descriptor: LayoutDescriptor, row: DirectedRow, frame: Fram
   return {
     sourceDate: row.sourceDate,
     sourceTime: row.sourceTime,
-    effectiveDate: row.sourceDate,
+    effectiveDate: row.effectiveDate,
     transactionLabel: label,
     description: detail,
     reference: value(descriptor.rowFields.reference),

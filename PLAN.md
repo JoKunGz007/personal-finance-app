@@ -4,10 +4,10 @@ Last verified: 2026-12-28
 
 ## Current checkpoint
 
-**A KBANK statement row with two dates stops the import; Inbox, keep-alive and Vercel CLI done — 2026-12-28.** Sync imported 43 KBANK rows (December) and 10 SCB rows, but two KBANK statements are held as unreadable (`INVALID_ROW_CONTENT`), so **KBANK 15–30 November is missing**: the November file prints 9 rows and the ledger holds 2 for that month. The masked dumps show one row in each file with two dates in one run and no time, which `KBANK_LAYOUT.leadingFields` cannot match (`docs/gotchas/parsing.md`). Coverage reads "27 Dec" for KBANK and does not show the hole.
+**The KBANK row with two dates is read — 2026-12-28** (D-323). The second column is "time / effective date"; such a row now imports with a blank time. The November file reads 9 rows on this machine and its totals agree. **KBANK 15–30 November is still missing until the next Sync after the deployment**: two files wait in the mailbox.
 
 **Next:**
-1. Read the two-date row. First settle which date is the transaction's and which is the effective one (the Thai heading prints `วันที่มีผล` below the date), then accept it in the KBANK grammar with a blank time, a red-proved invented fixture, and a decision entry. A blank time affects matching by minute. Done when both files import on the next Sync, November holds 9 KBANK rows and the balance chain closes into December.
+1. Sync on the deployed fix. Done when both KBANK files import, November holds 9 KBANK rows and the balance chain closes into December.
 2. Remember a refused LINE MAN or 7-Eleven group per build, keyed to its exact pages, so held images stop costing a Vision call on every open. Done when a second open of the Inbox on the same build makes no Vision call for them.
 3. Confirm the keep-alive (D-322): done when a scheduled run is seen in `vercel logs requests` and Supabase stays up through a quiet week.
 4. Consider showing gaps between statements in Coverage. Done when the owner decides.

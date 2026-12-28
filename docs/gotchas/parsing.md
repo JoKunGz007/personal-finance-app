@@ -267,12 +267,12 @@ the top of `GOTCHAS.md`.
 - Avoid: `HEADING` takes `<` or `>`, and the icon's words are stripped from the method. When a page of a known layout is `NOT_AN_ORDER`, read Vision's title line first.
 - Verify: 2026-12-25, Vision's words for 2 real held pages; red-proved in `tests/delivery-lineman.test.ts`. The SCB EASY icon was seen as `38` on 2026-12-28. One stored order of each keeps the old wording.
 
-## A KBANK row can print two dates and no time, and one such row holds the whole statement
+## A KBANK row can print two dates and no time, and one such row held the whole statement
 
-- Symptom: Sync says "This PDF could not be read as a statement." for a KBANK file while other KBANK files of the same template import. The server's `read` mode answers `unreadable` / `INVALID_ROW_CONTENT`.
-- Cause: one row starts with two dates in a single run (`dd-dd-dd dd-dd-dd`) and has no time run. `KBANK_LAYOUT.leadingFields` (`lib/statement-layout.ts`) requires one date and then a time. Both rows seen print their amount in the deposit column. What kind of transaction it is was not read.
-- Avoid: do not relax the grammar without settling which date is which. To diagnose any held mailbox statement without real values, post `mode: "read"` for the code and `mode: "dump"` for the masked layout to `/api/v1/imports/mailbox/statement` from the signed-in page; neither writes anything.
-- Verify: 2026-12-28, masked dumps of 2 real files: exactly one such row in each, among 60 and 8 ordinary rows shown. **Not fixed yet.**
+- Symptom: Sync said "This PDF could not be read as a statement." for a KBANK file while other KBANK files of the same template imported. The server's `read` mode answered `unreadable` / `INVALID_ROW_CONTENT`.
+- Cause: the second column is headed "time / effective date" and one row printed the effective date, in a single run with the row's date (`dd-dd-dd dd-dd-dd`). The grammar required a time.
+- Avoid: fixed by D-323: the first date is the row's, the second its effective date, the time is blank. To diagnose any held mailbox statement without real values, post `mode: "read"` for the code and `mode: "dump"` for the masked layout to `/api/v1/imports/mailbox/statement` from the signed-in page; neither writes anything. The signed-in browser can download the locked PDF from `/api/v1/imports/mailbox/attachment?uid=…&part=…`; the owner types its password into `scripts/repassword-pdfs.py`.
+- Verify: 2026-12-28, the November file read through `readStatementPdf`: 9 rows, 1 with a blank time, cross-checked.
 
 ## A 7-Eleven app receipt can end at `TID#` with no `R#` line
 

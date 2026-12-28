@@ -310,6 +310,52 @@ describe("kbank-layout-v1", () => {
     expect(result.rows[0]!.provenance.parserFields).toMatchObject({ printedDateTime: "02-01-26 09:15" });
   });
 
+  // The second column is headed "time / effective date" (D-323): a row prints one or the other.
+  const effectiveDateStatement = (date: string, time: string | null, description = "Synthetic interest"): PageText[] => [
+    buildKbankPage([
+      { date: "05-01-26", time: "18:42", description: "Cash Withdrawal", withdrawal: "500.00", balance: "300.00", channel: "ATM Synthetic" },
+      { date, time, description, deposit: "1.00", balance: "301.00" }
+    ], { frame: { endingBalance: "301.00" }, carryForward: "800.00" })
+  ];
+
+  it.each([
+    ["one run", "31-01-26 30-01-26", null],
+    ["two runs", "31-01-26", "30-01-26"]
+  ])("reads an effective date printed in place of the time, as %s", (_, date, time) => {
+    const result = extractStatement(effectiveDateStatement(date, time));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[1]).toMatchObject({
+      sourceDate: "2026-01-31",
+      sourceTime: null,
+      effectiveDate: "2026-01-30",
+      transactionLabel: "Synthetic interest",
+      components: [{ kind: "deposit", amount: { minor: "100", currency: "THB" } }]
+    });
+    expect(result.rows[1]!.provenance.parserFields).toMatchObject({ printedDateTime: "31-01-26 30-01-26" });
+    // A row that prints a time took effect on its own date.
+    expect(result.rows[0]).toMatchObject({ sourceDate: "2026-01-05", sourceTime: "18:42", effectiveDate: "2026-01-05" });
+  });
+
+  it("reads an effective date in the year before the row's own", () => {
+    const result = extractStatement(effectiveDateStatement("06-01-26 31-12-25", null));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.rows[1]).toMatchObject({ sourceDate: "2026-01-06", effectiveDate: "2025-12-31" });
+  });
+
+  it("refuses an effective date that is not a real calendar date", () => {
+    expect(expectFailure(extractStatement(effectiveDateStatement("31-01-26 31-02-26", null)), "INVALID_ROW_CONTENT"))
+      .toMatch(/effective date is not a real calendar date/u);
+  });
+
+  it.each([
+    ["neither a time nor an effective date", "31-01-26", null],
+    ["both an effective date and a time", "31-01-26 30-01-26", "18:42"]
+  ])("refuses a row printing %s", (_, date, time) => {
+    const result = extractStatement(effectiveDateStatement(date, time));
+    expect(expectFailure(result, "INVALID_ROW_CONTENT")).toMatch(/row grammar/u);
+  });
+
   it("maps the descriptions, channel and details columns to distinct row fields", () => {
     const result = extractStatement(kbankStatement);
     if (!result.ok) throw new Error(result.message);

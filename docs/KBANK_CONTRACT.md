@@ -59,8 +59,9 @@ details or channel column.
 Date and time are **two separate runs on the same line** — a third arrangement, after
 Krungthai's time-on-its-own-line and SCB's single combined run.
 
-Exception seen 2026-12-28, not read yet: a row can print **two dates in one run and no time**
-(`docs/gotchas/parsing.md`).
+The second column holds the time **or the effective date** (its Thai heading is `เวลา/` over
+`วันที่มีผล`). A row can therefore print two dates and no time; pdf.js returns the two dates as
+one run. The first is the row's date, the second its effective date, and the time is blank (D-323).
 
 The date separator is a **hyphen** (`dd-dd-dd`), not a slash. Any shared date probe must
 take the separator from the layout rather than assuming one.
@@ -154,9 +155,9 @@ the way SCB's do.
 
 KBANK also prints the same layout in Thai (seen in one masked dump, 2026-10, one page).
 Positions and the row grammar match the English print; only the wordings differ. The Thai
-wordings below are **inferred from masked shapes** (letter counts, combining marks counted
-as letters, and positions) as KBank's standard ones — not read — until a live read confirms
-them:
+wordings below were inferred from masked shapes. The column headings (the first three rows of
+the table) were read on a real statement on 2026-12-28 and are as written; the labels in the
+other rows are confirmed only by that statement being read by them:
 
 | English | Thai |
 | --- | --- |

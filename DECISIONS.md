@@ -4,7 +4,7 @@ Last reviewed: 2026-08-09
 
 Entries are append-only. A superseding decision must reference the earlier entry rather than rewriting its history.
 
-This file holds **D-141**, **D-158** and **D-311 … D-322**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
+This file holds **D-141**, **D-158** and **D-311 … D-323**. D-141 and D-158 were the two open questions; both are answered (D-288, D-289), and none is open now. The index below covers every file, so any entry can be found without opening a body; `scripts/check-docs.mjs` pools this file with every archive and checks ids for duplicates and omissions.
 
 **Size rule:** budgeted in bytes, not lines (`scripts/check-docs.mjs`). When the budget is reached, move a settled range unchanged into `docs/decisions/` (D-080), with the boundary where an argument ends rather than where a number is round.
 
@@ -463,6 +463,7 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 —
  this file
 
+- **D-323** — A KBANK row that prints an effective date in place of the time is read with a blank time
 - **D-322** — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
 - **D-321** — An unimported Inbox file is kept 30 days, not 7
 - **D-320** — The December 2026 LINE MAN page is read by its pinned order time; one payment method charges the total, a payment shared with เป๋าตัง is refused; a 7-Eleven receipt without `R#` is refused by name
@@ -475,6 +476,16 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 - **D-317** — A 7-Eleven header time that alone disagrees is re-read from a 2x crop, else captured blank with two candidates that a matched TRUE MONEY row may later fill (migration 067); LINE MAN comma times and refusal memory
 - **D-316** — Vision reads stop at 800 a Pacific-time month, counted in the database before each billed call (migration 066)
 - **D-315** — Every statement that read rows gets a report line, named with its account (extends D-260)
+
+## D-323 — A KBANK row that prints an effective date in place of the time is read with a blank time
+
+- Date: 2026-12-28
+- Status: **Built and tested; not yet seen on a live Sync.**
+- **Why.** Two KBANK statements were refused because one row in each prints two dates and no time. The owner asked the agent to read the file. The heading of the second column is `เวลา/` over `วันที่มีผล` ("time / effective date"), so the column holds one or the other, and the first date is the row's date like every other row's.
+- **Decision.** The first date is `sourceDate`; the second is stored as `effectiveDate`; `sourceTime` is null. No time is invented. The row fingerprint does not include the effective date, and rows already stored keep their fingerprints.
+- **Refused still.** A row with neither a time nor an effective date, a row with both, and an effective date that is not a real calendar date.
+- **Consequence.** Matching that needs a minute cannot use such a row.
+- **Evidence.** Vitest 2,194 passed / 115 skipped (the database suites: Docker was off, CI runs them). On password-free copies, counts only: the November file reads 9 rows, 1 with a blank time, its printed closing balance and totals agree; 14 earlier KBANK and SCB copies still read in full.
 
 ## D-322 — Three daily Vercel crons call a public route that makes one database request, so Supabase does not pause the project
 

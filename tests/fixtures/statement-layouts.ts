@@ -257,7 +257,8 @@ const KBANK = {
 
 export type KbankRow = {
   date: string;
-  time: string;
+  // `null` prints no run in the time column, for a row whose dates share the date run.
+  time: string | null;
   description: string;
   withdrawal?: string;
   deposit?: string;
@@ -380,7 +381,7 @@ export function buildKbankPage(
   rows.forEach((row, index) => {
     const y = KBANK.firstRowY - index * KBANK.rowPitch;
     items.push({ str: row.date, x: KBANK.dateX, y });
-    items.push({ str: row.time, x: KBANK.columns.time, y });
+    if (row.time !== null) items.push({ str: row.time, x: KBANK.columns.time, y });
     items.push({ str: row.description, x: KBANK.descriptionX, y });
     const withdrawalEdge = row.misfiled ? KBANK.depositEdge : KBANK.withdrawalEdge;
     const depositEdge = row.misfiled ? KBANK.withdrawalEdge : KBANK.depositEdge;
