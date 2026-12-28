@@ -1,6 +1,6 @@
 ---
 name: finance-investigator
-description: Answers one bounded "why does X happen / does X hold" question about the personal-finance codebase, tests, local database or logs, and returns a short evidence report. Use for debugging, tracing and read-heavy analysis so raw output stays out of the parent's context. Use the built-in Explore agent instead for plain "where is X" lookups.
+description: Answers one bounded "why does X happen / does X hold" question about the personal-finance codebase, tests, local database or logs, and returns a short evidence report. Use for debugging, tracing and read-heavy analysis so raw output stays out of the parent's context. Use the user-level `explorer` agent instead for plain "where is X" lookups.
 tools: Read, Grep, Glob, Bash, PowerShell
 model: opus
 effort: medium

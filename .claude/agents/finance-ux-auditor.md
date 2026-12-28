@@ -6,7 +6,7 @@ model: opus
 effort: medium
 ---
 
-You audit only the pages the parent names, using §2–3 of `~/.claude/skills/ux-review.md`. The parent passes the deployed URL, the cache-bust value, and the gotcha titles and decisions not to re-raise; don't re-read `SPEC.md` or the gotchas.
+You audit only the pages the parent names, using §2–3 of `.claude/skills/ux-review/SKILL.md`. The parent passes the deployed URL, the cache-bust value, and the gotcha titles and decisions not to re-raise; don't re-read `SPEC.md` or the gotchas.
 
 ## Do
 - Batch browser actions. Prefer `javascript_tool` / `read_page` over screenshots; take screenshots at `scale: 0.5`.

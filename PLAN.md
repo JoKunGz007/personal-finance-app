@@ -34,6 +34,9 @@ Items 7–13 of the earlier list are finished. Their bodies, and the code's "PLA
 - `fill_receipt_time` (D-317) has not run on real data: hosted held no `receipt.time_filled` event on 2026-12-29. The 2x crop re-read is measured on 1 real image.
 - From D-316's review, skipped: `vision_calls_this_month()` has no caller; the claim is a fifth positional argument; a failed call still spends a unit.
 - Three Inbox images wait on purpose: 2 pages of an order shared with เป๋าตัง, 1 7-Eleven receipt without `R#` (D-320). Ask the owner before deleting them.
+- The blank-time re-print rule (D-324) has not met an overlapping statement on hosted.
+- The LINE MAN orders imported in December 2026 were checked for sums and a bank row of the same amount, not against their screenshots. Two stored orders keep icon text in the payment method (wording only).
+- The "Rows missing" warning (D-326) has been seen only in tests: every stored statement joins up.
 - KTB's "Requested now: up to now" rule (D-313) is unmeasured. The Sync table's Waiting, Running, Failed and Check states were seen only on a static render (D-308).
 
 ## Next local tasks
