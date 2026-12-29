@@ -28,10 +28,11 @@ export function ledgerCheckNotice(check: LedgerCheck | null, totalRows: number):
   const count = check.linkedCount;
   if (count <= 0) return null;
   if (count >= totalRows) return { tone: "warn", text: "Every row is already in the ledger; confirming adds nothing." };
-  // A row linked by identity facts (date, time, amount) rather than an exact fingerprint has no tag
-  // below, so say so when the tags fall short of the count.
+  // A row linked by identity facts (`private.existing_source_row`, step 2) rather than an exact
+  // fingerprint has no tag below, so say so when the tags fall short of the count. The sentence leaves
+  // time out: a row with no printed time is matched on its effective date instead (D-324).
   const tagged = check.existing.filter(Boolean).length;
-  const untagged = tagged < count ? " Rows matched by date, time and amount rather than an exact copy are not marked below." : "";
+  const untagged = tagged < count ? " Rows matched by date, amount and balance rather than an exact copy are not marked below." : "";
   return { tone: "warn", text: `${count} of ${totalRows} rows are already in the ledger and will be linked, not added again.${untagged}` };
 }
 

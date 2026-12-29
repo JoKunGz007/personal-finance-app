@@ -1,4 +1,5 @@
 import { contentDisposition, isSafePartPath, parseUid, stepTimer, MAX_ATTACHMENT_BYTES } from "@/lib/statement-sync";
+import { mailboxOpenFailed } from "@/lib/server/mailbox-open-failure";
 import { mailboxConfig, markFetched, openMailbox, verifyAttachment } from "@/lib/server/statement-mailbox-session";
 import { routeError, strongOwnerClient } from "@/lib/server/supabase";
 
@@ -77,11 +78,8 @@ export async function GET(request: Request) {
   let session;
   try {
     session = await openMailbox(settings.config);
-  } catch {
-    return routeError(
-      "The statement mailbox could not be opened. Check that the app password is current and that IMAP is enabled for that account.",
-      502
-    );
+  } catch (error) {
+    return mailboxOpenFailed("imports/mailbox/attachment", error);
   }
 
   timer.lap("imap-open");
@@ -197,11 +195,8 @@ export async function POST(request: Request) {
   let session;
   try {
     session = await openMailbox(settings.config);
-  } catch {
-    return routeError(
-      "The statement mailbox could not be opened. Check that the app password is current and that IMAP is enabled for that account.",
-      502
-    );
+  } catch (error) {
+    return mailboxOpenFailed("imports/mailbox/attachment", error);
   }
 
   try {

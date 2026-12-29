@@ -3,6 +3,7 @@ import { accountListSchema } from "@/lib/accounts";
 import { confirmImport } from "@/lib/server/confirm-import";
 import { existingImportRowCount, linkedBatchRowCount } from "@/lib/server/fingerprint-lookup";
 import { processMailboxStatement } from "@/lib/server/mailbox-statement";
+import { mailboxOpenFailed } from "@/lib/server/mailbox-open-failure";
 import { mailboxConfig, markFetchedOnSession, openMailbox, verifyAttachment } from "@/lib/server/statement-mailbox-session";
 import { readStatementPdf, readStatementPdfPages } from "@/lib/server/statement-pdf-node";
 import { logMailSyncFailure, logMailSyncStep } from "@/lib/server/mail-sync-log";
@@ -67,11 +68,7 @@ export async function POST(request: Request) {
     session = await openMailbox(settings.config);
     timer.lap("imap-open");
   } catch (error) {
-    logMailSyncFailure("imports/mailbox/statement", "open", 502, error);
-    return routeError(
-      "The statement mailbox could not be opened. Check that the app password is current and that IMAP is enabled for that account.",
-      502
-    );
+    return mailboxOpenFailed("imports/mailbox/statement", error);
   }
 
   const { supabase } = auth;

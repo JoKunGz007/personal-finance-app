@@ -2,6 +2,7 @@ import type { DeliverySyncReport } from "@/lib/deliveries";
 import { syncDeliveryMail } from "@/lib/server/delivery-mailbox";
 import { orderStore, rideStore } from "@/lib/server/delivery-store";
 import { logMailSyncFailure } from "@/lib/server/mail-sync-log";
+import { mailboxOpenFailed } from "@/lib/server/mailbox-open-failure";
 import { mailboxConfig, openMailbox } from "@/lib/server/statement-mailbox-session";
 import { noStoreHeaders, routeError, strongOwnerClient } from "@/lib/server/supabase";
 
@@ -40,12 +41,7 @@ export async function POST() {
   try {
     session = await openMailbox(settings.config);
   } catch (error) {
-    logMailSyncFailure("deliveries/sync", "open", 502, error);
-    // As statement Sync: imapflow's message can carry the mailbox address, so it is not passed on.
-    return routeError(
-      "The statement mailbox could not be opened. Check that the app password is current and that IMAP is enabled for that account.",
-      502
-    );
+    return mailboxOpenFailed("deliveries/sync", error);
   }
 
   try {

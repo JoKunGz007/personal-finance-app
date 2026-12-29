@@ -1,6 +1,7 @@
 import {
   buildManifest, stepTimer, syncSince, type SyncManifest
 } from "@/lib/statement-sync";
+import { mailboxOpenFailed } from "@/lib/server/mailbox-open-failure";
 import { findAttachments, mailboxConfig, openMailbox } from "@/lib/server/statement-mailbox-session";
 import { logMailSyncFailure, logMailSyncStep } from "@/lib/server/mail-sync-log";
 import { noStoreHeaders, routeError, strongOwnerClient } from "@/lib/server/supabase";
@@ -58,15 +59,7 @@ export async function GET(request: Request) {
     // Per-command IMAP timing (verbs and milliseconds only) for PLAN Open item 11.
     session = await openMailbox(settings.config, (step, ms) => logMailSyncStep("imports/mailbox", step, ms));
   } catch (error) {
-    logMailSyncFailure("imports/mailbox", "open", 502, error);
-    // **The underlying message is deliberately not passed through.** `imapflow` puts the mailbox
-    // address into its authentication errors, and this response reaches a browser, a devtools
-    // network panel and anything that captures one. The remedy the owner needs is the same for
-    // every cause anyway.
-    return routeError(
-      "The statement mailbox could not be opened. Check that the app password is current and that IMAP is enabled for that account.",
-      502
-    );
+    return mailboxOpenFailed("imports/mailbox", error);
   }
 
   timer.lap("imap-open");

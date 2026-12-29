@@ -155,7 +155,7 @@ describe("ledgerCheckNotice", () => {
 
   it("counts rows linked by identity facts although no fingerprint matched", () => {
     expect(ledgerCheckNotice({ status: "done", existing: [false, false, false], linkedCount: 1 }, 3)?.text)
-      .toBe("1 of 3 rows are already in the ledger and will be linked, not added again. Rows matched by date, time and amount rather than an exact copy are not marked below.");
+      .toBe("1 of 3 rows are already in the ledger and will be linked, not added again. Rows matched by date, amount and balance rather than an exact copy are not marked below.");
   });
 
   it("parses the routes' answers with schemas and words the confirmed rows", () => {
