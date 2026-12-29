@@ -1933,6 +1933,10 @@ button.inbox-thumb:hover, button.inbox-thumb:focus-visible { border-color: var(-
   /* #6: Reload and Filters share one row. */
   .ledger-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ledger-controls > button { grid-column: auto; }
+  /* Before the ledger loads there is no Filters button, so "Load transactions" takes the row; in half
+     of it the label wrapped past the fixed 47px. A wide face can still wrap, so the height may grow. */
+  .ledger-controls > button:only-child { grid-column: 1 / -1; }
+  .ledger-controls .secondary-button { height: auto; }
   .ledger-controls > :not(button) { grid-column: 1 / -1; }
   /* The one-column rule's `grid-column: auto` for this field outranks the line above (0,2,0 over
      0,1,1), which left it half a row wide in this two-track grid. */

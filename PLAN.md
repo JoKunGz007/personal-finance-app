@@ -35,7 +35,6 @@ Checkpoint paragraphs of 2026-10-21 … 2026-12-28 are in [`docs/archive/PLAN-20
 Items 17 and 18 (D-327) are finished; the checkpoint says what was built. Items 7–13 of the earlier list are finished. Their bodies, and the code's "PLAN Open item N" citations, resolve in [`docs/archive/PLAN-2026-12-29.md`](docs/archive/PLAN-2026-12-29.md).
 
 **Open leftovers**, each one line, from archived entries:
-- "Load transactions" overflows its button at phone width (owner's screenshot, 2026-10-28).
 - Google sign-in completing inside the iOS home-screen app has not been seen; the owner reports.
 - `fill_receipt_time` (D-317) has not run on real data: hosted held no `receipt.time_filled` event on 2026-12-29. The 2x crop re-read is measured on 1 real image.
 - From D-316's review, skipped: `vision_calls_this_month()` has no caller; the claim is a fifth positional argument; a failed call still spends a unit.
