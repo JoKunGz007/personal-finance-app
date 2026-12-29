@@ -4,7 +4,7 @@ Last verified: 2026-12-29
 
 ## Current checkpoint
 
-**The review's small items are built — 2026-12-29** (D-327; the former Open items 17 and 18, and the wording half of 16). The import review's sentence now says "date, amount and balance". `tests/receipt-window-drift.test.ts` holds the 120 minutes in `fill_receipt_time` to `RECEIPT_MATCH_WINDOW_MINUTES`. All six mailbox handlers answer a failed open through `lib/server/mailbox-open-failure.ts`, so the attachment route's GET and POST now log it too; `tests/mailbox-open-failure.test.ts` fails when a route that opens the mailbox does not use it. No migration. "Load transactions" also gets the full row on phones (`1d5d5ce`): at 375 px its label wrapped past the button's fixed height; measured on a static page with the real stylesheet, not yet seen on the live site.
+**The review's small items are live — 2026-12-29** (D-327, `0ded30b` deployed, CI green with the database tests; the former Open items 17 and 18, and the wording half of 16). The import review's sentence now says "date, amount and balance". `tests/receipt-window-drift.test.ts` holds the 120 minutes in `fill_receipt_time` to `RECEIPT_MATCH_WINDOW_MINUTES`. All six mailbox handlers answer a failed open through `lib/server/mailbox-open-failure.ts`, so the attachment route's GET and POST now log it too; `tests/mailbox-open-failure.test.ts` fails when a route that opens the mailbox does not use it. No migration. "Load transactions" also gets the full row on phones (`1d5d5ce`): at 375 px its label wrapped past the button's fixed height; measured on a static page with the real stylesheet, not yet seen on the live site.
 
 **Statement gaps in Coverage are live — 2026-12-29** (D-326, migration 069 on hosted, `5d55daf` deployed, CI green). Coverage warns when two stored statements' balances do not join and notes days no statement covers when they do. Before the push the hosted sequence and the last export were both 1444, and the dry run named only 069. On the live Inbox, Coverage shows one muted KBANK note and no warning, in Chrome at desktop width and in the browser pane at 375 px (no overflow); the coverage read took 0.6 s. The warning itself has not been seen on real data, because every stored join matches.
 
@@ -14,8 +14,7 @@ Last verified: 2026-12-29
 
 **Next:**
 1. Confirm the keep-alive (D-322) over time: a scheduled run was seen on 2026-12-29 at 00:57 Bangkok (`vercel-cron`, 200). Done when Supabase stays up through a quiet week.
-2. Read the CI run and the deployment of the work above.
-3. Open item 16's migration waits for the next change to the linking rule.
+2. Open item 16's migration waits for the next change to the linking rule.
 
 Checkpoint paragraphs of 2026-10-21 … 2026-12-28 are in [`docs/archive/PLAN-2026-12-29.md`](docs/archive/PLAN-2026-12-29.md). Older ones, finished tasks, the resolved review blockers, completed hardening and the discharged authorization gates are in [`docs/archive/PLAN-2026-10-17.md`](docs/archive/PLAN-2026-10-17.md), unchanged. Finished tasks keep their numbers there, so "`PLAN.md` task N" for a finished task resolves in that file.
 
