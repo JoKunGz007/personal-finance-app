@@ -483,6 +483,8 @@ The longer header these lines replace is in [`docs/archive/DOC-HEADERS-2026-10-1
 
 ## D-327 — Architecture review after D-292: two candidates accepted, one reduced, none built yet
 
+> Update 2026-12-29: "none built yet" → 2 and 3, and the sentence of 1, are built (`ff5d79c`). The rest of 1 waits for the next migration on the linking rule (PLAN Open item 16).
+
 - Date: 2026-12-29
 - Status: **Reviewed; no code changed.** The accepted work is PLAN Open items 16–18.
 - **Reviewed:** `1b00516`, over the areas changed since D-292 (`f0c9c3a`): the Inbox image pipeline, mailbox Sync and Coverage, and bank rows from parser to `confirm_import`. Three read-only walks; the parent checked the findings below in the code, and a second model argued against candidates 1 and 3. Not covered: statistics, Shopee matching, notification cards, backup and restore.
